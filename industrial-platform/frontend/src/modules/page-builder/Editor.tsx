@@ -820,7 +820,7 @@ export function Editor({ project, page, onBack }: { project: Project; page: Page
             </button>
           </div>
           <div style={{ flex: 1, minHeight: 0 }}>
-            <SiteLayoutStudio project={project} appearanceMode={appearanceMode} />
+            <SiteLayoutStudio project={project} appearanceMode={appearanceMode} embedded />
           </div>
         </div>
       )}
