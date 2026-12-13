@@ -1962,6 +1962,86 @@ paths:
               schema: { $ref: '#/components/schemas/AuditLogList' }
         '403': { $ref: '#/components/responses/Forbidden' }
 
+  # --------------------------------------------------------- site-layout
+  /projects/{projectId}/site-layout:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [projects]
+      operationId: getProjectSiteLayout
+      x-permission: project.view
+      responses:
+        '200':
+          description: Current site layout & theme config.
+    put:
+      tags: [projects]
+      operationId: saveProjectSiteLayout
+      x-permission: template.edit
+      responses:
+        '200':
+          description: Saved site layout & theme config.
+
+  /projects/{projectId}/site-layout/history:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [projects]
+      operationId: listProjectSiteLayoutHistory
+      x-permission: project.view
+      responses:
+        '200':
+          description: Site layout version history.
+
+  /runtime/sites/{projectSlug}/site-layout:
+    parameters:
+      - { name: projectSlug, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [runtime]
+      operationId: getRuntimeSiteLayout
+      responses:
+        '200':
+          description: Published site layout & theme config for runtime.
+
+  # --------------------------------------------------------------- media
+  /projects/{projectId}/media:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [media]
+      operationId: listProjectMedia
+      x-permission: project.view
+      responses:
+        '200':
+          description: Media assets in project.
+    post:
+      tags: [media]
+      operationId: uploadProjectMedia
+      x-permission: page.edit
+      responses:
+        '201':
+          description: Uploaded media asset.
+
+  /media/{assetId}/content:
+    parameters:
+      - { name: assetId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
+    get:
+      tags: [media]
+      operationId: getMediaContent
+      responses:
+        '200':
+          description: Raw media asset bytes.
+
+  /media/{assetId}:
+    parameters:
+      - { name: assetId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
+    delete:
+      tags: [media]
+      operationId: deleteMediaAsset
+      x-permission: page.edit
+      responses:
+        '204':
+          description: Deleted.
+
 components:
   securitySchemes:
     sessionCookie:

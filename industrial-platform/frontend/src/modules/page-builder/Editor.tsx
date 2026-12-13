@@ -6,7 +6,8 @@ import {
   type History,
 } from "../../shared/document-engine";
 import { localize } from "../../shared/i18n";
-import { DocumentRenderer, ThemeScope } from "../../shared/rendering/DocumentRenderer";
+import { DocumentRenderer, ThemeScope, type ResponsiveViewport } from "../../shared/rendering/DocumentRenderer";
+import { ViewportSwitcher } from "../../shared/ui/ViewportSwitcher";
 import { themeTokensFor } from "../../shared/appearance/tokens";
 import {
   loadSiteLayout,
@@ -95,6 +96,7 @@ export function Editor({ project, page, onBack }: { project: Project; page: Page
   const [tool, setTool] = useState<Tool>("select");
   const [styleTarget, setStyleTarget] = useState<StyleTarget | null>(null);
   const [appearanceMode, setAppearanceMode] = useState<AppearanceMode>("night");
+  const [viewport, setViewport] = useState<ResponsiveViewport>("desktop");
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [refreshKey, setRefreshKey] = useState(0);
   const [catalog, reloadCatalog] = useCatalog(project.id);
@@ -421,11 +423,31 @@ export function Editor({ project, page, onBack }: { project: Project; page: Page
     setCanvasDropTarget(null);
   };
 
+  const sanitizeNode = (n: DocNode): DocNode => {
+    let nextStyle = n.style;
+    let nextProps = n.props;
+    if (nextStyle && "surface" in nextStyle) {
+      const { surface, ...rest } = nextStyle as Record<string, unknown>;
+      nextStyle = Object.keys(rest).length > 0 ? (rest as DocNode["style"]) : undefined;
+      nextProps = { ...(nextProps ?? {}), surface };
+    }
+    const nextChildren = n.children ? n.children.map(sanitizeNode) : undefined;
+    if (nextStyle === n.style && nextProps === n.props && (!nextChildren || nextChildren.every((c, i) => c === n.children![i]))) {
+      return n;
+    }
+    return { ...n, style: nextStyle, props: nextProps, children: nextChildren };
+  };
+
   const save = async () => {
     setStatus({ kind: "busy", what: "saving" });
     try {
-      const res = await http.put<{ revisionNo: number }>(`/pages/${page.id}/document`, { body: { content: present }, ifMatch: etag });
-      setSaved(present);
+      const cleanRoot = sanitizeNode(present.root);
+      const cleanDoc: DocumentContent = cleanRoot === present.root ? present : { ...present, root: cleanRoot };
+      const res = await http.put<{ revisionNo: number }>(`/pages/${page.id}/document`, { body: { content: cleanDoc }, ifMatch: etag });
+      if (cleanDoc !== present) {
+        setDoc((h) => (h ? history.replace(h, cleanDoc) : h));
+      }
+      setSaved(cleanDoc);
       setEtag(res.etag);
       setRefreshKey((k) => k + 1);
       setStatus({ kind: "saved", text: `ذخیره شد — ویرایش ${res.data.revisionNo}` });
@@ -517,6 +539,7 @@ export function Editor({ project, page, onBack }: { project: Project; page: Page
             <PencilIcon />
           </button>
         </div>
+        <ViewportSwitcher value={viewport} onChange={setViewport} />
         <div className={styles.themeToggleGroup} role="group" aria-label="انتخاب تم">
           <button
             type="button"
@@ -679,7 +702,18 @@ export function Editor({ project, page, onBack }: { project: Project; page: Page
         </div>
         <main className={`${styles.canvas} ${appearanceMode === "day" ? styles.canvasDay : styles.canvasNight}`}>
           <ThemeScope tokens={editorTokens}>
-            <div className={styles.artboard} data-theme={appearanceMode} style={projectCssVars as CSSProperties}>
+            <div
+              className={`${styles.artboard} ${
+                viewport === "tablet"
+                  ? styles.artboardTablet
+                  : viewport === "mobile"
+                  ? styles.artboardMobile
+                  : ""
+              }`}
+              data-theme={appearanceMode}
+              data-viewport={viewport}
+              style={projectCssVars as CSSProperties}
+            >
               {siteLayout.header.enabled && (
                 <div style={{ borderBottom: "1px dashed rgba(56, 189, 248, 0.25)" }}>
                   <SiteHeader
@@ -701,6 +735,7 @@ export function Editor({ project, page, onBack }: { project: Project; page: Page
                 testDataBindings: Object.fromEntries(Object.values(values).map((v) => [v.bindingId, v.isTestData])),
                 locale: "fa",
                 appearanceMode,
+                viewport,
                 selection: { selectedId, onSelect: setSelectedId },
                 canvasDrag: {
                   dragId: canvasDragId,
@@ -750,6 +785,7 @@ export function Editor({ project, page, onBack }: { project: Project; page: Page
           <Inspector
             node={selected}
             spec={specFor(selected)}
+            allNodes={allNodes}
             projectId={project.id}
             catalog={catalog}
             values={values}

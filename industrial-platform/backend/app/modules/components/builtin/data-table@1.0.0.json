@@ -1,0 +1,64 @@
+{
+  "id": "01929f3a-1000-7000-8000-000000000006",
+  "key": "industrial.data-table",
+  "schemaVersion": 1,
+  "version": "1.0.0",
+  "category": "table",
+  "name": { "fa": "جدول داده پیشرفته", "en": "Data Table" },
+  "description": {
+    "fa": "جدول متصل به API/Binding با قابلیت جستجو، مرتب‌سازی ستونی و صفحه‌بندی.",
+    "en": "API-bound data table with live search, column sorting, and pagination."
+  },
+  "status": "published",
+  "rendererId": "builtin.data-table@1",
+  "properties": [
+    { "key": "title", "label": { "fa": "عنوان جدول", "en": "Table title" }, "type": "string", "maxLength": 120, "group": "content" },
+    { "key": "columns", "label": { "fa": "ستون‌ها (با کاما — خالی = خودکار)", "en": "Columns (comma-separated)" }, "type": "string", "maxLength": 400, "group": "mapping" },
+    { "key": "pageSize", "label": { "fa": "تعداد ردیف در هر صفحه", "en": "Rows per page" }, "type": "integer", "minimum": 1, "maximum": 100, "group": "layout" },
+    { "key": "searchable", "label": { "fa": "قابلیت جستجو", "en": "Searchable" }, "type": "boolean", "group": "model" },
+    { "key": "sortable", "label": { "fa": "مرتب‌سازی ستونی", "en": "Sortable" }, "type": "boolean", "group": "model" },
+    { "key": "striped", "label": { "fa": "ردیف‌های راه‌راه", "en": "Striped rows" }, "type": "boolean", "group": "style" },
+    { "key": "compact", "label": { "fa": "حالت فشرده", "en": "Compact" }, "type": "boolean", "group": "style" }
+  ],
+  "defaults": {
+    "title": "جدول داده",
+    "columns": "",
+    "pageSize": 5,
+    "searchable": true,
+    "sortable": true,
+    "striped": true,
+    "compact": false
+  },
+  "inputs": [
+    {
+      "key": "dataset",
+      "label": { "fa": "داده جدول (آرایه)", "en": "Table dataset" },
+      "dataType": "table",
+      "required": false
+    }
+  ],
+  "bindings": [
+    {
+      "input": "dataset",
+      "allowedSources": ["data_source_signal", "static"]
+    }
+  ],
+  "style": {
+    "parts": [
+      { "part": "frame", "allowed": ["background", "borderRadius", "padding", "width"] },
+      { "part": "title", "allowed": ["color", "fontSize", "fontFamily"] }
+    ],
+    "tokens": ["color.surface.raised", "color.text.primary", "color.accent.primary"],
+    "defaults": { "padding": { "$token": "space.md" }, "borderRadius": { "$token": "radius.md" } }
+  },
+  "layoutConstraints": {
+    "minWidth": 260,
+    "minHeight": 160,
+    "resizable": true,
+    "allowedParents": ["column", "grid", "stack", "container"],
+    "allowedDocumentTypes": ["page", "dashboard", "template"]
+  },
+  "permissions": { "use": ["component.use"], "edit": ["component.edit"] },
+  "compatibility": { "minPlatformVersion": "0.1.0" },
+  "changelog": "1.0.0: interactive DataTable with search, sorting, and pagination."
+}

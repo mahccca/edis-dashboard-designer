@@ -1,13 +1,13 @@
 .popover {
-  --sp-bg: #151c24;
-  --sp-border: #3a4654;
-  --sp-text: #e6edf3;
-  --sp-muted: #8b98a5;
-  --sp-input-bg: #0f1419;
-  --sp-input-border: #2a3440;
-  --sp-btn-bg: #18202a;
-  --sp-accent: #58a6ff;
-  --sp-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+  --sp-bg: var(--ui-surface-1, #111214);
+  --sp-border: var(--ui-edge-strong, #34373c);
+  --sp-text: var(--ui-ink, #f4f5f6);
+  --sp-muted: var(--ui-ink-3, #9ca3af);
+  --sp-input-bg: var(--ui-well, #0d0e10);
+  --sp-input-border: var(--ui-edge, #26282c);
+  --sp-btn-bg: var(--ui-surface-2, #15161a);
+  --sp-accent: var(--ui-accent, #38bdf8);
+  --sp-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
 
   position: fixed;
   z-index: 50000;

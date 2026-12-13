@@ -6,6 +6,7 @@ import { Editor } from "../../modules/page-builder/Editor";
 import { ComponentStudio } from "../../modules/platform/ComponentStudio";
 import { DataSources } from "../../modules/platform/DataSources";
 import { Login } from "../../modules/platform/Login";
+import { MediaLibrary } from "../../modules/platform/MediaLibrary";
 import { Pages } from "../../modules/platform/Pages";
 import { Projects } from "../../modules/platform/Projects";
 import { SiteLayoutStudio } from "../../modules/platform/SiteLayoutStudio";
@@ -19,6 +20,7 @@ export type View =
   | { name: "pages"; project: Project }
   | { name: "data-sources"; project: Project }
   | { name: "components"; project: Project }
+  | { name: "media"; project: Project }
   | { name: "site-layout"; project: Project }
   | { name: "editor"; project: Project; page: PageSummary };
 
@@ -167,7 +169,8 @@ export function StudioApp() {
       if (
         targetTab === "site-layout" ||
         targetTab === "data-sources" ||
-        targetTab === "components"
+        targetTab === "components" ||
+        targetTab === "media"
       ) {
         updateView({ name: targetTab, project: targetProject }, true);
         return;
@@ -237,6 +240,7 @@ export function StudioApp() {
     if (id === "pages") updateView({ name: "pages", project });
     else if (id === "site-layout") updateView({ name: "site-layout", project });
     else if (id === "data-sources") updateView({ name: "data-sources", project });
+    else if (id === "media") updateView({ name: "media", project });
     else updateView({ name: "components", project });
   };
 
@@ -282,6 +286,9 @@ export function StudioApp() {
       )}
       {view.name === "components" && (
         <ComponentStudio project={view.project} />
+      )}
+      {view.name === "media" && (
+        <MediaLibrary project={view.project} />
       )}
       {view.name === "site-layout" && (
         <SiteLayoutStudio project={view.project} appearanceMode={mode} onOpenPage={(page) => updateView({ name: "editor", project: view.project, page })} />

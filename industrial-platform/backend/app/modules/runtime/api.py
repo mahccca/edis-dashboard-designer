@@ -12,9 +12,18 @@ from app.core.db import new_session
 from app.core.errors import ApiError
 from app.modules.design.models import PublishedVersion
 from app.modules.iam.service import resolve_session
+from app.modules.projects import service as projects_service
 from app.modules.runtime import service
 
 router = APIRouter(tags=["runtime"])
+
+
+@router.get("/runtime/sites/{project_slug}/site-layout")
+def get_runtime_site_layout(project_slug: str, ctx: Ctx = Depends(optional)) -> dict:
+    project = service.project_by_slug(ctx.db, project_slug)
+    service.check_access(ctx.db, ctx.user, project)
+    row = projects_service.get_site_layout(ctx.db, project.id)
+    return projects_service.site_layout_to_dict(project.id, row)
 
 
 @router.get("/runtime/sites/{project_slug}/resolve")

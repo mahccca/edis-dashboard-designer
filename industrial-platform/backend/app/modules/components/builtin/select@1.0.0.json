@@ -1,0 +1,48 @@
+{
+  "id": "01929f3a-1000-7000-8000-000000000010",
+  "key": "industrial.select",
+  "schemaVersion": 1,
+  "version": "1.0.0",
+  "category": "control",
+  "name": { "fa": "لیست کشویی (Select)", "en": "Select Dropdown" },
+  "description": {
+    "fa": "لیست انتخاب کشویی با گزینه‌های قابل تعریف.",
+    "en": "Dropdown select control with configurable options."
+  },
+  "status": "published",
+  "rendererId": "builtin.select@1",
+  "properties": [
+    { "key": "label", "label": { "fa": "برچسب فیلد", "en": "Label" }, "type": "string", "maxLength": 120, "group": "content" },
+    { "key": "placeholder", "label": { "fa": "متن پیش‌فرض", "en": "Placeholder" }, "type": "string", "maxLength": 120, "group": "content" },
+    { "key": "options", "label": { "fa": "گزینه‌ها (جداشده با کاما)", "en": "Options (comma-separated)" }, "type": "string", "maxLength": 1000, "group": "model" },
+    { "key": "fieldName", "label": { "fa": "نام فیلد در API", "en": "Field Name" }, "type": "string", "maxLength": 80, "group": "mapping" },
+    { "key": "formKey", "label": { "fa": "شناسه فرم مشترک", "en": "Form Key" }, "type": "string", "maxLength": 80, "group": "mapping" },
+    { "key": "required", "label": { "fa": "الزامی", "en": "Required" }, "type": "boolean", "group": "model" }
+  ],
+  "defaults": {
+    "label": "انتخاب گزینه",
+    "placeholder": "-- انتخاب کنید --",
+    "options": "گزینه ۱, گزینه ۲, گزینه ۳",
+    "fieldName": "selectedOption",
+    "formKey": "default",
+    "required": false
+  },
+  "inputs": [],
+  "bindings": [],
+  "style": {
+    "parts": [{ "part": "frame", "allowed": ["background", "borderRadius", "padding", "width"] }],
+    "tokens": ["color.surface.base", "color.text.primary", "color.border.subtle"],
+    "defaults": {}
+  },
+  "layoutConstraints": {
+    "minWidth": 160,
+    "minHeight": 56,
+    "resizable": true,
+    "allowedParents": ["column", "grid", "stack", "container", "section"],
+    "allowedDocumentTypes": ["page", "dashboard", "template"]
+  },
+  "permissions": { "use": ["component.use"], "edit": ["component.edit"] },
+  "compatibility": { "minPlatformVersion": "0.1.0" },
+  "changelog": "1.0.0: standalone Select dropdown control."
+}
+

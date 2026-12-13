@@ -1,9 +1,17 @@
-import type { CSSProperties, MouseEvent, ReactNode } from "react";
+import { useEffect, useMemo, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import type { BindingValue, ComponentSpec, DocNode, DocumentContent, StyleBlock } from "../api/types";
 import { getRenderer, type StyleEditHooks } from "../element-registry";
 import { localize, type Locale } from "../i18n";
 import { themeVariables } from "../style-engine";
 import { BOX_PART, pagePartBag, resolvePartStyle, type AppearanceMode } from "../style-engine/parts";
+import {
+  createSlotStore,
+  SlotStoreContext,
+  useSlotModal,
+  useSlotState,
+  useSlotStore,
+  type ButtonActionConfig,
+} from "./slotStore";
 import styles from "./DocumentRenderer.module.css";
 
 export interface CanvasDragState {
@@ -21,6 +29,16 @@ export interface CanvasDragState {
   onDragEnd: (e: React.DragEvent) => void;
 }
 
+export type ResponsiveViewport = "desktop" | "tablet" | "mobile";
+
+export interface NodeResponsiveConfig {
+  hideOnDesktop?: boolean;
+  hideOnTablet?: boolean;
+  hideOnMobile?: boolean;
+  tabletSpan?: number;
+  mobileSpan?: number;
+}
+
 export interface RenderContext {
   components: ComponentSpec[];
   values: Record<string, BindingValue | undefined>;
@@ -29,6 +47,8 @@ export interface RenderContext {
   locale: Locale;
   /** Day/night appearance for partStyles resolution. */
   appearanceMode?: AppearanceMode;
+  /** Active responsive preview viewport in Studio (desktop / tablet / mobile). */
+  viewport?: ResponsiveViewport;
   /** Page-wide defaults from document.settings («همه آیتم‌ها»). */
   pagePartBag?: Record<string, StyleBlock>;
   /** Optional selection hook used by the studio canvas; the runtime never passes it. */
@@ -144,6 +164,203 @@ function resolveItemScopedValues(
   return out;
 }
 
+function ActionButtonOrLink({
+  node,
+  ctx,
+  txt,
+  elementClass,
+  style,
+  fallbackTag,
+}: {
+  node: DocNode;
+  ctx: RenderContext;
+  txt: string;
+  elementClass: string;
+  style: CSSProperties;
+  fallbackTag: "p" | "span" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
+}) {
+  const store = useSlotStore();
+  const link = typeof node.props?.link === "string" ? node.props.link.trim() : "";
+  const target = typeof node.props?.linkTarget === "string" ? node.props.linkTarget : "_self";
+  const action = node.props?.action as ButtonActionConfig | undefined;
+  const hasAjaxAction = Boolean(action && action.type !== "navigate");
+
+  if (!ctx.selection && hasAjaxAction && action && store) {
+    const handleActionClick = (e: MouseEvent<HTMLButtonElement>) => {
+      e.preventDefault();
+      if (action.type === "swapComponent" && action.component?.definitionId) {
+        const targetId = action.targetNodeId === "self" || !action.targetNodeId ? node.id : action.targetNodeId;
+        store.swap(targetId, {
+          component: action.component,
+          title: action.title,
+          keepAlive: action.keepAlive,
+          showBackButton: action.showBackButton,
+        });
+      } else if (action.type === "toggleVisibility" && action.targetNodeId) {
+        store.toggleVisibility(action.targetNodeId);
+      } else if (action.type === "openModal" && action.component?.definitionId) {
+        store.openModal({ component: action.component, title: action.title });
+      }
+    };
+    return (
+      <button type="button" className={elementClass} style={style} onClick={handleActionClick}>
+        {txt}
+      </button>
+    );
+  }
+
+  if (link && !ctx.selection) {
+    const href = resolveLinkHref(link);
+    const isExternal = /^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(link);
+    const handleClick = (e: MouseEvent<HTMLAnchorElement>) => {
+      if (!isExternal && target !== "_blank" && ctx.onNavigate) {
+        e.preventDefault();
+        let targetPath = link;
+        if (targetPath.includes("path=")) {
+          try {
+            const u = new URL(targetPath, "http://localhost");
+            targetPath = u.searchParams.get("path") || targetPath;
+          } catch {
+            /* ignore */
+          }
+        }
+        ctx.onNavigate(targetPath);
+      }
+    };
+    return (
+      <a
+        href={href}
+        target={target}
+        rel={isExternal ? "noopener noreferrer" : undefined}
+        className={elementClass}
+        style={style}
+        onClick={handleClick}
+      >
+        {txt}
+      </a>
+    );
+  }
+
+  const Tag = fallbackTag;
+  return (
+    <Tag className={elementClass} style={style}>
+      {txt}
+      {ctx.selection && hasAjaxAction && (
+        <span className={styles.ajaxBadge} title="اکشن تعاملی AJAX (بدون رفرش صفحه)">⚡ AJAX</span>
+      )}
+      {ctx.selection && !hasAjaxAction && link && (
+        <span className={styles.linkBadge} title={`پیوند: ${link}`}>🔗</span>
+      )}
+    </Tag>
+  );
+}
+
+function DynamicSlot({
+  node,
+  ctx,
+  respClasses,
+  children,
+}: {
+  node: DocNode;
+  ctx: RenderContext;
+  respClasses: string;
+  children: ReactNode;
+}) {
+  const store = useSlotStore();
+  const slot = useSlotState(node.id);
+
+  if (slot.hiddenByAction) {
+    return null;
+  }
+
+  if (!slot.swapped && slot.mountedSwaps.length === 0) {
+    if (!respClasses) return <>{children}</>;
+    return (
+      <div className={respClasses} style={node.type === "column" ? { display: "contents" } : undefined}>
+        {children}
+      </div>
+    );
+  }
+
+  const activeKey = slot.swapped
+    ? `${slot.swapped.component.definitionId}@${slot.swapped.component.version}`
+    : null;
+
+  return (
+    <div className={`${styles.dynamicSlot} ${respClasses}`} data-slot-id={node.id}>
+      <div style={{ display: slot.swapped ? "none" : undefined }}>
+        {children}
+      </div>
+
+      {slot.mountedSwaps.map((entry) => {
+        const isCurrent = entry.key === activeKey;
+        const syntheticNode: DocNode = {
+          id: `${node.id}__swap__${entry.key}`,
+          type: "component",
+          component: entry.component,
+          props: entry.title ? { title: { fa: entry.title, en: entry.title } } : undefined,
+        };
+        return (
+          <div key={entry.key} style={{ display: isCurrent ? undefined : "none" }}>
+            {isCurrent && slot.swapped?.showBackButton && store && (
+              <div className={styles.slotHeaderBar}>
+                <span className={styles.slotHeaderTitle}>{entry.title || entry.component.definitionKey}</span>
+                <button
+                  type="button"
+                  className={styles.slotBackBtn}
+                  onClick={() => store.restore(node.id)}
+                >
+                  ← بازگشت
+                </button>
+              </div>
+            )}
+            {renderComponent(syntheticNode, ctx)}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function SlotModalHost({ ctx }: { ctx: RenderContext }) {
+  const store = useSlotStore();
+  const modal = useSlotModal();
+
+  useEffect(() => {
+    if (!modal || !store) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") store.closeModal();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [modal, store]);
+
+  if (!modal || !store) return null;
+
+  const syntheticNode: DocNode = {
+    id: `modal__${modal.component.definitionId}@${modal.component.version}`,
+    type: "component",
+    component: modal.component,
+    props: modal.title ? { title: { fa: modal.title, en: modal.title } } : undefined,
+  };
+
+  return (
+    <div className={styles.slotModalOverlay} onClick={() => store.closeModal()} role="dialog" aria-modal="true" aria-label={modal.title || "پنجره کامپوننت"}>
+      <div className={styles.slotModalDialog} onClick={(e) => e.stopPropagation()}>
+        <div className={styles.slotModalHeader}>
+          <strong>{modal.title || modal.component.definitionKey}</strong>
+          <button type="button" className={styles.slotBackBtn} onClick={() => store.closeModal()}>
+            بستن ✕
+          </button>
+        </div>
+        <div className={styles.slotModalBody}>
+          {renderComponent(syntheticNode, ctx)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function content(node: DocNode, ctx: RenderContext, siblings: number): ReactNode {
   if (node.type === "repeater") {
     const alias = node.repeater?.itemAlias || "item";
@@ -225,9 +442,28 @@ function content(node: DocNode, ctx: RenderContext, siblings: number): ReactNode
     case "row":
       return <div className={`${styles.row} ${styleable}`} style={style}>{kids.length > 0 ? kids : emptyHint}</div>;
     case "column": {
-      const span = Math.max(1, Math.floor(12 / Math.max(1, siblings)));
+      const explicitDesktop = Number(node.style?.columnSpan);
+      const desktopSpan =
+        Number.isFinite(explicitDesktop) && explicitDesktop >= 1 && explicitDesktop <= 12
+          ? explicitDesktop
+          : Math.max(1, Math.floor(12 / Math.max(1, siblings)));
+      const resp = (node.props?.responsive ?? {}) as NodeResponsiveConfig;
+      const tabletSpan =
+        resp.tabletSpan && resp.tabletSpan >= 1 && resp.tabletSpan <= 12
+          ? resp.tabletSpan
+          : Math.min(12, desktopSpan <= 4 ? 6 : desktopSpan);
+      const mobileSpan =
+        resp.mobileSpan && resp.mobileSpan >= 1 && resp.mobileSpan <= 12
+          ? resp.mobileSpan
+          : 12;
+      const colStyle = {
+        ...style,
+        "--col-span-desktop": String(desktopSpan),
+        "--col-span-tablet": String(tabletSpan),
+        "--col-span-mobile": String(mobileSpan),
+      } as CSSProperties;
       return (
-        <div className={`${styles.column} ${styleable}`} style={{ gridColumn: `span ${span}`, ...style }}>
+        <div className={`${styles.column} ${styleable}`} style={colStyle}>
           {kids.length > 0 ? kids : emptyHint}
         </div>
       );
@@ -240,109 +476,40 @@ function content(node: DocNode, ctx: RenderContext, siblings: number): ReactNode
       const level = Math.min(6, Math.max(1, Number(node.props?.level ?? 2)));
       const Tag = `h${level}` as "h1";
       const txt = boundText(node, ctx);
-      const link = typeof node.props?.link === "string" ? node.props.link.trim() : "";
       const isButton = Boolean(node.props?.asButton);
       const variant = typeof node.props?.buttonVariant === "string" ? node.props.buttonVariant : "primary";
-      const target = typeof node.props?.linkTarget === "string" ? node.props.linkTarget : "_self";
-
       const btnVariantClass = styles[`btn_${variant}`] ?? styles.btn_primary;
       const elementClass = isButton
         ? `${styles.buttonElement} ${btnVariantClass} ${styleable}`
         : `${styles.heading} ${styleable}`;
-
-      if (link && !ctx.selection) {
-        const href = resolveLinkHref(link);
-        const isExternal = /^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(link);
-        const handleClick = (e: MouseEvent<HTMLAnchorElement>) => {
-          if (!isExternal && target !== "_blank" && ctx.onNavigate) {
-            e.preventDefault();
-            let targetPath = link;
-            if (targetPath.includes("path=")) {
-              try {
-                const u = new URL(targetPath, "http://localhost");
-                targetPath = u.searchParams.get("path") || targetPath;
-              } catch {
-                /* ignore */
-              }
-            }
-            ctx.onNavigate(targetPath);
-          }
-        };
-        return (
-          <a
-            href={href}
-            target={target}
-            rel={isExternal ? "noopener noreferrer" : undefined}
-            className={elementClass}
-            style={style}
-            onClick={handleClick}
-          >
-            {txt}
-          </a>
-        );
-      }
-
       return (
-        <Tag className={elementClass} style={style}>
-          {txt}
-          {link && ctx.selection && (
-            <span className={styles.linkBadge} title={`پیوند: ${link}`}>🔗</span>
-          )}
-        </Tag>
+        <ActionButtonOrLink
+          node={node}
+          ctx={ctx}
+          txt={txt}
+          elementClass={elementClass}
+          style={style}
+          fallbackTag={Tag}
+        />
       );
     }
     case "text": {
       const txt = boundText(node, ctx);
-      const link = typeof node.props?.link === "string" ? node.props.link.trim() : "";
       const isButton = Boolean(node.props?.asButton);
       const variant = typeof node.props?.buttonVariant === "string" ? node.props.buttonVariant : "primary";
-      const target = typeof node.props?.linkTarget === "string" ? node.props.linkTarget : "_self";
-
       const btnVariantClass = styles[`btn_${variant}`] ?? styles.btn_primary;
       const elementClass = isButton
         ? `${styles.buttonElement} ${btnVariantClass} ${styleable}`
         : `${styles.text} ${styleable}`;
-
-      if (link && !ctx.selection) {
-        const href = resolveLinkHref(link);
-        const isExternal = /^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(link);
-        const handleClick = (e: MouseEvent<HTMLAnchorElement>) => {
-          if (!isExternal && target !== "_blank" && ctx.onNavigate) {
-            e.preventDefault();
-            let targetPath = link;
-            if (targetPath.includes("path=")) {
-              try {
-                const u = new URL(targetPath, "http://localhost");
-                targetPath = u.searchParams.get("path") || targetPath;
-              } catch {
-                /* ignore */
-              }
-            }
-            ctx.onNavigate(targetPath);
-          }
-        };
-        return (
-          <a
-            href={href}
-            target={target}
-            rel={isExternal ? "noopener noreferrer" : undefined}
-            className={elementClass}
-            style={style}
-            onClick={handleClick}
-          >
-            {txt}
-          </a>
-        );
-      }
-
-      const Tag = isButton ? "span" : "p";
       return (
-        <Tag className={elementClass} style={style}>
-          {txt}
-          {link && ctx.selection && (
-            <span className={styles.linkBadge} title={`پیوند: ${link}`}>🔗</span>
-          )}
-        </Tag>
+        <ActionButtonOrLink
+          node={node}
+          ctx={ctx}
+          txt={txt}
+          elementClass={elementClass}
+          style={style}
+          fallbackTag={isButton ? "span" : "p"}
+        />
       );
     }
     case "spacer":
@@ -366,7 +533,23 @@ export function NodeView({
   siblings?: number;
 }) {
   const inner = content(node, ctx, siblings);
-  if (!ctx.selection) return <>{inner}</>;
+  const resp = (node.props?.responsive ?? {}) as NodeResponsiveConfig;
+  const respClasses = [
+    resp.hideOnDesktop ? styles.hideOnDesktop : "",
+    resp.hideOnTablet ? styles.hideOnTablet : "",
+    resp.hideOnMobile ? styles.hideOnMobile : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  if (!ctx.selection) {
+    if (node.type === "root") return <>{inner}</>;
+    return (
+      <DynamicSlot node={node} ctx={ctx} respClasses={respClasses}>
+        {inner}
+      </DynamicSlot>
+    );
+  }
   const { selectedId, onSelect } = ctx.selection;
   const styleEdit = ctx.styleEdit;
   const canvasDrag = ctx.canvasDrag;
@@ -448,11 +631,18 @@ export function NodeView({
     );
   }
 
+  const hiddenInCurrentViewport =
+    (ctx.viewport === "mobile" && Boolean(resp.hideOnMobile)) ||
+    (ctx.viewport === "tablet" && Boolean(resp.hideOnTablet)) ||
+    ((!ctx.viewport || ctx.viewport === "desktop") && Boolean(resp.hideOnDesktop));
+
   return (
     <div
       className={`${styles.selectable} ${isSelected ? styles.selected : ""} ${
         styleEdit?.active ? styles.styleMode : ""
-      } ${isDragging ? styles.nodeDragging : ""} ${dropClass}`}
+      } ${isDragging ? styles.nodeDragging : ""} ${dropClass} ${
+        hiddenInCurrentViewport ? styles.hiddenInViewportPreview : ""
+      }`}
       data-node-id={node.id}
       draggable={isDraggable}
       onClick={onClick}
@@ -463,6 +653,11 @@ export function NodeView({
       onDragEnd={onDragEnd}
       style={node.type === "column" ? { display: "contents" } : undefined}
     >
+      {hiddenInCurrentViewport && (
+        <span className={styles.hiddenViewportBadge}>
+          مخفی در {ctx.viewport === "mobile" ? "موبایل" : ctx.viewport === "tablet" ? "تبلت" : "دسکتاپ"}
+        </span>
+      )}
       {/* Floating Canvas Drag Handle & Badge when selected */}
       {isSelected && isDraggable && (
         <div
@@ -484,14 +679,22 @@ export function NodeView({
 export function DocumentRenderer({ document, ctx }: { document: DocumentContent; ctx: RenderContext }) {
   const dir = (document.settings?.direction as string | undefined) ?? "rtl";
   const mode = ctx.styleEdit?.appearanceMode ?? ctx.appearanceMode ?? "night";
+  const slotStore = useMemo(() => createSlotStore(), [document.root.id]);
   const enriched: RenderContext = {
     ...ctx,
     pagePartBag: ctx.pagePartBag ?? pagePartBag(document.settings, mode),
   };
   return (
-    <div dir={dir} className={`${styles.document}${ctx.styleEdit?.active ? ` ${styles.styleModeCanvas}` : ""}`}>
-      <NodeView node={document.root} parent={null} ctx={enriched} siblings={1} />
-    </div>
+    <SlotStoreContext.Provider value={slotStore}>
+      <div
+        dir={dir}
+        data-viewport={ctx.viewport ?? "desktop"}
+        className={`${styles.document}${ctx.styleEdit?.active ? ` ${styles.styleModeCanvas}` : ""}`}
+      >
+        <NodeView node={document.root} parent={null} ctx={enriched} siblings={1} />
+        {!ctx.selection && <SlotModalHost ctx={enriched} />}
+      </div>
+    </SlotStoreContext.Provider>
   );
 }
 

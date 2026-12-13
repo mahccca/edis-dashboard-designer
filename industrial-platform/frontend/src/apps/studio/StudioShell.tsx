@@ -10,6 +10,7 @@ import {
   SiteLayoutIcon,
   DataSourcesIcon,
   ComponentsIcon,
+  MediaLibraryIcon,
   SecurityIcon,
   SunIcon,
   MoonIcon,
@@ -17,7 +18,7 @@ import {
 } from "./StudioIcons";
 import styles from "./StudioShell.module.css";
 
-export type StudioNavId = "projects" | "pages" | "site-layout" | "data-sources" | "components" | "editor";
+export type StudioNavId = "projects" | "pages" | "site-layout" | "data-sources" | "components" | "media" | "editor";
 
 interface Props {
   mode: AppearanceMode;
@@ -200,6 +201,25 @@ export function StudioShell({
               <span className={styles.tooltipTitle}>کامپوننت‌ها</span>
               <span className={styles.tooltipSub}>
                 {inProject ? "کاتالوگ ویجت‌های صنعتی" : "ابتدا یک پروژه انتخاب کنید"}
+              </span>
+            </div>
+          </div>
+
+          {/* Media Library Button */}
+          <div className={styles.itemWrapper}>
+            <button
+              type="button"
+              className={`${styles.item} ${active === "media" ? styles.itemActive : ""}`}
+              disabled={!inProject}
+              onClick={() => onNavigate("media")}
+              aria-label="رسانه‌ها و فایل‌ها"
+            >
+              <MediaLibraryIcon size={20} className={styles.itemIcon} />
+            </button>
+            <div className={styles.tooltip} role="tooltip">
+              <span className={styles.tooltipTitle}>رسانه‌ها و فایل‌ها</span>
+              <span className={styles.tooltipSub}>
+                {inProject ? "آپلود تصاویر، لوگو، SVG و مدل‌های 3D" : "ابتدا یک پروژه انتخاب کنید"}
               </span>
             </div>
           </div>

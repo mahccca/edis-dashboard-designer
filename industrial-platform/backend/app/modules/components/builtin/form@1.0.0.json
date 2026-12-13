@@ -1,0 +1,52 @@
+{
+  "id": "01929f3a-1000-7000-8000-000000000007",
+  "key": "industrial.form",
+  "schemaVersion": 1,
+  "version": "1.0.0",
+  "category": "control",
+  "name": { "fa": "فرم‌ساز تعاملی", "en": "Form Builder" },
+  "description": {
+    "fa": "فرم قابل پیکربندی با فیلدهای ورودی، انتخابگر، چک‌باکس، اعتبارسنجی و ارسال AJAX به API.",
+    "en": "Configurable interactive form with validation and AJAX submission to an API endpoint."
+  },
+  "status": "published",
+  "rendererId": "builtin.form@1",
+  "properties": [
+    { "key": "title", "label": { "fa": "عنوان فرم", "en": "Form title" }, "type": "string", "maxLength": 120, "group": "content" },
+    { "key": "description", "label": { "fa": "توضیح فرم", "en": "Description" }, "type": "string", "maxLength": 300, "group": "content" },
+    { "key": "fieldsJson", "label": { "fa": "تعریف فیلدها (JSON)", "en": "Fields definition (JSON)" }, "type": "string", "maxLength": 4000, "group": "model" },
+    { "key": "submitUrl", "label": { "fa": "آدرس API ارسال (اختیاری)", "en": "Submit API URL" }, "type": "string", "maxLength": 500, "group": "model" },
+    { "key": "submitMethod", "label": { "fa": "متد HTTP", "en": "HTTP Method" }, "type": "enum", "enum": ["POST", "PUT", "PATCH"], "group": "model" },
+    { "key": "submitLabel", "label": { "fa": "متن دکمه ارسال", "en": "Submit button label" }, "type": "string", "maxLength": 60, "group": "content" },
+    { "key": "successMessage", "label": { "fa": "پیام موفقیت", "en": "Success message" }, "type": "string", "maxLength": 200, "group": "content" }
+  ],
+  "defaults": {
+    "title": "فرم ثبت اطلاعات",
+    "description": "",
+    "fieldsJson": "",
+    "submitUrl": "",
+    "submitMethod": "POST",
+    "submitLabel": "ارسال فرم",
+    "successMessage": "اطلاعات با موفقیت ثبت شد."
+  },
+  "inputs": [],
+  "bindings": [],
+  "style": {
+    "parts": [
+      { "part": "frame", "allowed": ["background", "borderRadius", "padding", "width"] },
+      { "part": "title", "allowed": ["color", "fontSize", "fontFamily"] }
+    ],
+    "tokens": ["color.surface.raised", "color.text.primary", "color.accent.primary"],
+    "defaults": { "padding": { "$token": "space.md" }, "borderRadius": { "$token": "radius.md" } }
+  },
+  "layoutConstraints": {
+    "minWidth": 260,
+    "minHeight": 180,
+    "resizable": true,
+    "allowedParents": ["column", "grid", "stack", "container"],
+    "allowedDocumentTypes": ["page", "dashboard", "template"]
+  },
+  "permissions": { "use": ["component.use"], "edit": ["component.edit"] },
+  "compatibility": { "minPlatformVersion": "0.1.0" },
+  "changelog": "1.0.0: interactive form builder with validation and AJAX API submit."
+}

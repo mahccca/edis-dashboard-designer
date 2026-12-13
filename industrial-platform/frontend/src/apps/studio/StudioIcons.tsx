@@ -25,6 +25,28 @@ export function StudioLogoIcon({ size = 22, strokeWidth = 2, className }: IconPr
   );
 }
 
+/** Media Library & Uploads: Image frame with mountain & sun */
+export function MediaLibraryIcon({ size = 20, strokeWidth = 1.9, className }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <rect x="3" y="3" width="18" height="18" rx="2.2" />
+      <circle cx="8.5" cy="8.5" r="1.5" />
+      <polyline points="21 15 16 10 5 21" />
+    </svg>
+  );
+}
+
 /** Projects / Workspaces: 4-cell layout grid */
 export function ProjectsIcon({ size = 20, strokeWidth = 1.9, className }: IconProps) {
   return (

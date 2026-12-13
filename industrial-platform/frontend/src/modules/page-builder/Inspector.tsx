@@ -10,6 +10,7 @@ import styles from "./Editor.module.css";
 import type { EditorCatalog } from "./useEditorData";
 import type { AppearanceMode } from "../../shared/style-engine/parts";
 import { resolveLinkHref } from "../../shared/rendering/DocumentRenderer";
+import type { ButtonActionConfig } from "../../shared/rendering/slotStore";
 
 type Patch = (n: DocNode) => DocNode;
 
@@ -192,6 +193,7 @@ function PropertyField({
 interface Props {
   node: DocNode | null;
   spec: ComponentSpec | undefined;
+  allNodes?: DocNode[];
   projectId: string;
   catalog: EditorCatalog;
   values: Record<string, BindingValue>;
@@ -209,6 +211,7 @@ interface Props {
 export function Inspector({
   node,
   spec,
+  allNodes = [],
   projectId,
   catalog,
   values,
@@ -425,6 +428,187 @@ export function Inspector({
                   <span className={ui.label}>متن {node.props?.asButton ? "دکمه" : node.type}</span>
                   <LocalizedInput value={node.props?.text} onChange={(v) => onPatch(setProp("text", v))} />
 
+                  {/* Click Action Mode (Navigate vs AJAX Swap / Toggle / Modal) */}
+                  {(() => {
+                    const action = (node.props?.action as ButtonActionConfig | undefined) ?? { type: "navigate" };
+                    const actionType = action.type ?? "navigate";
+                    const setAction = (next: ButtonActionConfig | undefined) => onPatch(setProp("action", next));
+                    const selectableTargets = allNodes.filter((n) => n.type !== "root");
+                    const defaultComp = catalog.components[0];
+
+                    return (
+                      <div className={ui.field} style={{ marginTop: 10 }}>
+                        <span className={ui.label}>نوع عملکرد کلیک (Action)</span>
+                        <select
+                          className={ui.select}
+                          value={actionType}
+                          onChange={(e) => {
+                            const nextType = e.target.value as ButtonActionConfig["type"];
+                            if (nextType === "navigate") {
+                              setAction(undefined);
+                            } else if (nextType === "swapComponent") {
+                              setAction({
+                                type: "swapComponent",
+                                targetNodeId: "self",
+                                component: defaultComp
+                                  ? { definitionId: defaultComp.id, definitionKey: defaultComp.key, version: defaultComp.version }
+                                  : { definitionId: "", definitionKey: "", version: "" },
+                                keepAlive: true,
+                                showBackButton: true,
+                              });
+                            } else if (nextType === "toggleVisibility") {
+                              setAction({
+                                type: "toggleVisibility",
+                                targetNodeId: selectableTargets[0]?.id ?? "",
+                              });
+                            } else if (nextType === "openModal") {
+                              setAction({
+                                type: "openModal",
+                                component: defaultComp
+                                  ? { definitionId: defaultComp.id, definitionKey: defaultComp.key, version: defaultComp.version }
+                                  : { definitionId: "", definitionKey: "", version: "" },
+                              });
+                            }
+                          }}
+                        >
+                          <option value="navigate">انتقال به صفحه / لینک (Navigate)</option>
+                          <option value="swapComponent">⚡ جایگزینی کامپوننت درجا — AJAX (Swap)</option>
+                          <option value="toggleVisibility">👁 نمایش / مخفی کردن المان (Toggle)</option>
+                          <option value="openModal">🪟 باز کردن کامپوننت در پاپ‌آپ (Modal)</option>
+                        </select>
+
+                        {action.type === "swapComponent" && (
+                          <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 8, padding: 10, borderRadius: 8, border: "1px solid var(--ui-accent-border, rgba(56,189,248,0.35))", background: "var(--ui-accent-soft, rgba(56,189,248,0.06))" }}>
+                            <label className={ui.field}>
+                              <span className={ui.label}>ناحیه / المان هدف (Target Slot)</span>
+                              <select
+                                className={ui.select}
+                                value={action.targetNodeId || "self"}
+                                onChange={(e) => setAction({ ...action, targetNodeId: e.target.value })}
+                              >
+                                <option value="self">خود همین دکمه / المان (Self)</option>
+                                {selectableTargets.map((t) => (
+                                  <option key={t.id} value={t.id}>
+                                    {t.type} — {t.id}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+
+                            <label className={ui.field}>
+                              <span className={ui.label}>کامپوننت جایگزین</span>
+                              <select
+                                className={ui.select}
+                                value={`${action.component.definitionId}@${action.component.version}`}
+                                onChange={(e) => {
+                                  const picked = catalog.components.find((c) => `${c.id}@${c.version}` === e.target.value);
+                                  if (picked) {
+                                    setAction({
+                                      ...action,
+                                      component: { definitionId: picked.id, definitionKey: picked.key, version: picked.version },
+                                    });
+                                  }
+                                }}
+                              >
+                                {catalog.components.map((c) => (
+                                  <option key={`${c.id}@${c.version}`} value={`${c.id}@${c.version}`}>
+                                    {localize(c.name, "fa")} ({c.key})
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+
+                            <label className={ui.field}>
+                              <span className={ui.label}>عنوان اختیاری نمای جدید</span>
+                              <input
+                                className={ui.input}
+                                placeholder="مثلاً جزئیات پمپ ۱"
+                                value={action.title ?? ""}
+                                onChange={(e) => setAction({ ...action, title: e.target.value || undefined })}
+                              />
+                            </label>
+
+                            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.78rem", cursor: "pointer" }}>
+                              <input
+                                type="checkbox"
+                                checked={action.keepAlive !== false}
+                                onChange={(e) => setAction({ ...action, keepAlive: e.target.checked })}
+                              />
+                              <span>حفظ وضعیت (State) المان قبلی (Keep-Alive)</span>
+                            </label>
+
+                            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.78rem", cursor: "pointer" }}>
+                              <input
+                                type="checkbox"
+                                checked={action.showBackButton !== false}
+                                onChange={(e) => setAction({ ...action, showBackButton: e.target.checked })}
+                              />
+                              <span>نمایش دکمه «بازگشت» در بالای کامپوننت جدید</span>
+                            </label>
+                          </div>
+                        )}
+
+                        {action.type === "toggleVisibility" && (
+                          <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 8, padding: 10, borderRadius: 8, border: "1px solid var(--ui-accent-border, rgba(56,189,248,0.35))", background: "var(--ui-accent-soft, rgba(56,189,248,0.06))" }}>
+                            <label className={ui.field}>
+                              <span className={ui.label}>المان هدف برای نمایش / مخفی‌سازی</span>
+                              <select
+                                className={ui.select}
+                                value={action.targetNodeId}
+                                onChange={(e) => setAction({ ...action, targetNodeId: e.target.value })}
+                              >
+                                <option value="">-- انتخاب المان --</option>
+                                {selectableTargets.map((t) => (
+                                  <option key={t.id} value={t.id}>
+                                    {t.type} — {t.id}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                          </div>
+                        )}
+
+                        {action.type === "openModal" && (
+                          <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 8, padding: 10, borderRadius: 8, border: "1px solid var(--ui-accent-border, rgba(56,189,248,0.35))", background: "var(--ui-accent-soft, rgba(56,189,248,0.06))" }}>
+                            <label className={ui.field}>
+                              <span className={ui.label}>کامپوننت داخل پاپ‌آپ</span>
+                              <select
+                                className={ui.select}
+                                value={`${action.component.definitionId}@${action.component.version}`}
+                                onChange={(e) => {
+                                  const picked = catalog.components.find((c) => `${c.id}@${c.version}` === e.target.value);
+                                  if (picked) {
+                                    setAction({
+                                      ...action,
+                                      component: { definitionId: picked.id, definitionKey: picked.key, version: picked.version },
+                                    });
+                                  }
+                                }}
+                              >
+                                {catalog.components.map((c) => (
+                                  <option key={`${c.id}@${c.version}`} value={`${c.id}@${c.version}`}>
+                                    {localize(c.name, "fa")} ({c.key})
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            <label className={ui.field}>
+                              <span className={ui.label}>عنوان پنجره پاپ‌آپ</span>
+                              <input
+                                className={ui.input}
+                                placeholder="مثلاً جزئیات تله‌متری"
+                                value={action.title ?? ""}
+                                onChange={(e) => setAction({ ...action, title: e.target.value || undefined })}
+                              />
+                            </label>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
+
+                  {(!node.props?.action || (node.props.action as ButtonActionConfig).type === "navigate") && (
+                  <>
                   <div className={ui.field} style={{ marginTop: 8 }}>
                     <span className={ui.label}>پیوند به صفحه پروژه یا URL</span>
                     {catalog.pages && catalog.pages.length > 0 && (
@@ -476,6 +660,8 @@ export function Inspector({
                         ↗ تست لینک
                       </button>
                     </div>
+                  )}
+                  </>
                   )}
                 </div>
               )}
@@ -599,9 +785,21 @@ export function Inspector({
                     key={styleOption}
                     type="button"
                     className={`${styles.segmentedChoiceBtn} ${
-                      (node.style?.surface ?? "raised") === styleOption ? styles.segmentedChoiceBtnActive : ""
+                      (String(node.props?.surface ?? node.style?.surface ?? "raised")) === styleOption ? styles.segmentedChoiceBtnActive : ""
                     }`}
-                    onClick={() => onPatch(setStyle("surface", styleOption))}
+                    onClick={() =>
+                      onPatch((n) => {
+                        const nextStyle = n.style ? { ...n.style } : undefined;
+                        if (nextStyle && "surface" in nextStyle) {
+                          delete nextStyle.surface;
+                        }
+                        return {
+                          ...n,
+                          props: { ...(n.props ?? {}), surface: styleOption },
+                          style: nextStyle,
+                        };
+                      })
+                    }
                   >
                     {styleOption === "flat" ? "تخت (Flat)" : styleOption === "raised" ? "برجسته (Raised)" : "فرورفته (Inset)"}
                   </button>
@@ -660,40 +858,328 @@ export function Inspector({
               />
             </div>
 
-            {/* Column Span */}
-            {node.type === "column" && (
-              <div>
-                <div className={styles.inspectorSectionTitle}>
-                  <span>عرض ستون (COLUMN SPAN)</span>
-                </div>
-                <div className={styles.stepperRow}>
-                  <span className={styles.stepperLabel}>تعداد ستون‌ها (از ۱۲)</span>
-                  <div className={styles.stepperControls}>
-                    <button
-                      type="button"
-                      className={styles.stepperBtn}
-                      onClick={() => {
-                        const cur = Number(node.style?.columnSpan ?? 12);
-                        if (cur > 1) onPatch(setStyle("columnSpan", cur - 1));
-                      }}
-                    >
-                      -
-                    </button>
-                    <span className={styles.stepperValue}>{String(node.style?.columnSpan ?? "۱۲")}</span>
-                    <button
-                      type="button"
-                      className={styles.stepperBtn}
-                      onClick={() => {
-                        const cur = Number(node.style?.columnSpan ?? 12);
-                        if (cur < 12) onPatch(setStyle("columnSpan", cur + 1));
-                      }}
-                    >
-                      +
-                    </button>
+            {/* Children Layout (Vertical / Horizontal / Grid, Stretch, Align, Justify, Wrap, Gap) */}
+            {(node.type === "root" ||
+              node.type === "section" ||
+              node.type === "row" ||
+              node.type === "column" ||
+              node.type === "container" ||
+              node.type === "stack" ||
+              node.type === "grid") && (() => {
+              const curDisplay = String(node.style?.display ?? (node.type === "row" || node.type === "grid" ? "grid" : "flex"));
+              const curDirection = String(node.style?.direction ?? "column");
+              const curAlign = String(node.style?.align ?? "stretch");
+              const curJustify = String(node.style?.justify ?? "flex-start");
+              const curWrap = String(node.style?.wrap ?? "nowrap");
+              const curGap = String(node.style?.gap ?? "16px");
+              const curGridCols = Number(node.style?.gridColumns ?? 2);
+
+              const setMultiStyle = (patch: Record<string, string | number | undefined>) =>
+                onPatch((n) => {
+                  const next: Record<string, string | number> = { ...(n.style as Record<string, string | number> | undefined) };
+                  for (const [k, v] of Object.entries(patch)) {
+                    if (v === undefined || v === "") delete next[k];
+                    else next[k] = v;
+                  }
+                  return { ...n, style: Object.keys(next).length ? (next as DocNode["style"]) : undefined };
+                });
+
+              const layoutMode =
+                curDisplay === "grid" ? "grid" : curDirection === "row" ? "row" : "column";
+
+              return (
+                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                  <div className={styles.inspectorSectionTitle}>
+                    <span>چیدمان فرزندان (CHILDREN LAYOUT)</span>
+                  </div>
+
+                  {/* Direction / Mode */}
+                  <div className={styles.segmentedChoiceGroup}>
+                    {(
+                      [
+                        { id: "column", label: "زیر هم (عمودی)" },
+                        { id: "row", label: "کنار هم (افقی)" },
+                        { id: "grid", label: "شبکه (Grid)" },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        className={`${styles.segmentedChoiceBtn} ${layoutMode === opt.id ? styles.segmentedChoiceBtnActive : ""}`}
+                        onClick={() => {
+                          if (opt.id === "grid") {
+                            setMultiStyle({ display: "grid", direction: undefined, gridColumns: curGridCols || 2 });
+                          } else {
+                            setMultiStyle({ display: "flex", direction: opt.id, gridColumns: undefined });
+                          }
+                        }}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Grid Columns stepper when in Grid mode */}
+                  {layoutMode === "grid" && (
+                    <div className={styles.stepperRow}>
+                      <span className={styles.stepperLabel}>تعداد ستون‌های شبکه</span>
+                      <div className={styles.stepperControls}>
+                        <button
+                          type="button"
+                          className={styles.stepperBtn}
+                          onClick={() => {
+                            if (curGridCols > 1) setMultiStyle({ display: "grid", gridColumns: curGridCols - 1 });
+                          }}
+                        >
+                          -
+                        </button>
+                        <span className={styles.stepperValue}>{String(curGridCols)}</span>
+                        <button
+                          type="button"
+                          className={styles.stepperBtn}
+                          onClick={() => {
+                            if (curGridCols < 6) setMultiStyle({ display: "grid", gridColumns: curGridCols + 1 });
+                          }}
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Cross-axis Align (Stretch / Start / Center / End) */}
+                  <div>
+                    <span className={ui.label} style={{ marginBottom: 4 }}>تراز و کشیدگی (Align)</span>
+                    <div className={styles.segmentedChoiceGroup}>
+                      {(
+                        [
+                          { id: "stretch", label: "کشیده" },
+                          { id: "flex-start", label: "ابتدا" },
+                          { id: "center", label: "وسط" },
+                          { id: "flex-end", label: "انتها" },
+                        ] as const
+                      ).map((a) => (
+                        <button
+                          key={a.id}
+                          type="button"
+                          className={`${styles.segmentedChoiceBtn} ${curAlign === a.id ? styles.segmentedChoiceBtnActive : ""}`}
+                          onClick={() => setMultiStyle({ align: a.id })}
+                        >
+                          {a.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Main-axis Justify */}
+                  <div>
+                    <span className={ui.label} style={{ marginBottom: 4 }}>توزیع فضا (Justify)</span>
+                    <div className={styles.segmentedChoiceGroup}>
+                      {(
+                        [
+                          { id: "flex-start", label: "ابتدا" },
+                          { id: "center", label: "وسط" },
+                          { id: "flex-end", label: "انتها" },
+                          { id: "space-between", label: "پخش" },
+                          { id: "space-evenly", label: "متعادل" },
+                        ] as const
+                      ).map((j) => (
+                        <button
+                          key={j.id}
+                          type="button"
+                          className={`${styles.segmentedChoiceBtn} ${curJustify === j.id ? styles.segmentedChoiceBtnActive : ""}`}
+                          onClick={() => setMultiStyle({ justify: j.id })}
+                        >
+                          {j.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Wrap (only for Flex mode) */}
+                  {layoutMode !== "grid" && (
+                    <div>
+                      <span className={ui.label} style={{ marginBottom: 4 }}>شکست خط (Wrap)</span>
+                      <div className={styles.segmentedChoiceGroup}>
+                        {(
+                          [
+                            { id: "nowrap", label: "تک‌خط (No Wrap)" },
+                            { id: "wrap", label: "چندخطی (Wrap)" },
+                          ] as const
+                        ).map((w) => (
+                          <button
+                            key={w.id}
+                            type="button"
+                            className={`${styles.segmentedChoiceBtn} ${curWrap === w.id ? styles.segmentedChoiceBtnActive : ""}`}
+                            onClick={() => setMultiStyle({ wrap: w.id })}
+                          >
+                            {w.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Gap between children */}
+                  <div>
+                    <span className={ui.label} style={{ marginBottom: 4 }}>فاصله بین فرزندان (Gap)</span>
+                    <div className={styles.segmentedChoiceGroup}>
+                      {(["0px", "8px", "16px", "24px", "32px"] as const).map((g) => (
+                        <button
+                          key={g}
+                          type="button"
+                          className={`${styles.segmentedChoiceBtn} ${curGap === g ? styles.segmentedChoiceBtnActive : ""}`}
+                          onClick={() => setMultiStyle({ gap: g })}
+                        >
+                          {g === "0px" ? "۰" : g.replace("px", "")}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
+
+            {/* Column Span (Desktop / Tablet / Mobile) */}
+            {node.type === "column" && (() => {
+              const resp = (node.props?.responsive ?? {}) as {
+                hideOnDesktop?: boolean;
+                hideOnTablet?: boolean;
+                hideOnMobile?: boolean;
+                tabletSpan?: number;
+                mobileSpan?: number;
+              };
+              const setResp = (patch: Partial<typeof resp>) =>
+                onPatch(setProp("responsive", { ...resp, ...patch }));
+              const desktopSpan = Number(node.style?.columnSpan ?? 12);
+              const tabletSpan = Number(resp.tabletSpan ?? Math.min(12, desktopSpan <= 4 ? 6 : desktopSpan));
+              const mobileSpan = Number(resp.mobileSpan ?? 12);
+              return (
+                <div>
+                  <div className={styles.inspectorSectionTitle}>
+                    <span>عرض ستون در دستگاه‌ها (RESPONSIVE SPAN)</span>
+                  </div>
+                  <div className={styles.stepperRow}>
+                    <span className={styles.stepperLabel}>دسکتاپ (از ۱۲)</span>
+                    <div className={styles.stepperControls}>
+                      <button
+                        type="button"
+                        className={styles.stepperBtn}
+                        onClick={() => {
+                          if (desktopSpan > 1) onPatch(setStyle("columnSpan", desktopSpan - 1));
+                        }}
+                      >
+                        -
+                      </button>
+                      <span className={styles.stepperValue}>{String(desktopSpan)}</span>
+                      <button
+                        type="button"
+                        className={styles.stepperBtn}
+                        onClick={() => {
+                          if (desktopSpan < 12) onPatch(setStyle("columnSpan", desktopSpan + 1));
+                        }}
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                  <div className={styles.stepperRow}>
+                    <span className={styles.stepperLabel}>تبلت (از ۱۲)</span>
+                    <div className={styles.stepperControls}>
+                      <button
+                        type="button"
+                        className={styles.stepperBtn}
+                        onClick={() => {
+                          if (tabletSpan > 1) setResp({ tabletSpan: tabletSpan - 1 });
+                        }}
+                      >
+                        -
+                      </button>
+                      <span className={styles.stepperValue}>{String(tabletSpan)}</span>
+                      <button
+                        type="button"
+                        className={styles.stepperBtn}
+                        onClick={() => {
+                          if (tabletSpan < 12) setResp({ tabletSpan: tabletSpan + 1 });
+                        }}
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                  <div className={styles.stepperRow}>
+                    <span className={styles.stepperLabel}>موبایل (از ۱۲)</span>
+                    <div className={styles.stepperControls}>
+                      <button
+                        type="button"
+                        className={styles.stepperBtn}
+                        onClick={() => {
+                          if (mobileSpan > 1) setResp({ mobileSpan: mobileSpan - 1 });
+                        }}
+                      >
+                        -
+                      </button>
+                      <span className={styles.stepperValue}>{String(mobileSpan)}</span>
+                      <button
+                        type="button"
+                        className={styles.stepperBtn}
+                        onClick={() => {
+                          if (mobileSpan < 12) setResp({ mobileSpan: mobileSpan + 1 });
+                        }}
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* Responsive Visibility (Hide on Desktop / Tablet / Mobile) */}
+            {node.type !== "root" && (() => {
+              const resp = (node.props?.responsive ?? {}) as {
+                hideOnDesktop?: boolean;
+                hideOnTablet?: boolean;
+                hideOnMobile?: boolean;
+                tabletSpan?: number;
+                mobileSpan?: number;
+              };
+              const toggleHide = (key: "hideOnDesktop" | "hideOnTablet" | "hideOnMobile") =>
+                onPatch(setProp("responsive", { ...resp, [key]: !resp[key] }));
+              return (
+                <div>
+                  <div className={styles.inspectorSectionTitle}>
+                    <span>نمایش در دستگاه‌ها (RESPONSIVE VISIBILITY)</span>
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6 }}>
+                    {(
+                      [
+                        { key: "hideOnDesktop", label: "دسکتاپ" },
+                        { key: "hideOnTablet", label: "تبلت" },
+                        { key: "hideOnMobile", label: "موبایل" },
+                      ] as const
+                    ).map((dev) => {
+                      const hidden = Boolean(resp[dev.key]);
+                      return (
+                        <button
+                          key={dev.key}
+                          type="button"
+                          className={`${styles.segmentedChoiceBtn} ${!hidden ? styles.segmentedChoiceBtnActive : ""}`}
+                          style={{
+                            border: "1px solid var(--dp-edge)",
+                            opacity: hidden ? 0.55 : 1,
+                          }}
+                          onClick={() => toggleHide(dev.key)}
+                          title={hidden ? `در ${dev.label} مخفی است (کلیک برای نمایش)` : `در ${dev.label} نمایش داده می‌شود`}
+                        >
+                          {hidden ? `مخفی · ${dev.label}` : dev.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         )}
       </div>

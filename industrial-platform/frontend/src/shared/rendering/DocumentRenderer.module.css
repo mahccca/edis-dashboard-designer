@@ -51,6 +51,7 @@
   flex-direction: column;
   gap: var(--space-md, 16px);
   min-width: 0;
+  grid-column: span var(--col-span-desktop, 12);
 }
 
 .container, .stack {
@@ -92,10 +93,189 @@
   font-size: 0.8rem;
 }
 
-@media (max-width: 640px) {
-  .row > * {
-    grid-column: span 12 !important;
+/* Responsive Grid & Visibility (Runtime @media + Studio data-viewport) */
+@media (max-width: 1024px) {
+  .column {
+    grid-column: span var(--col-span-tablet, var(--col-span-desktop, 12));
   }
+  .root {
+    padding: 16px;
+    gap: 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  .column {
+    grid-column: span var(--col-span-mobile, 12) !important;
+  }
+  .row {
+    gap: 12px;
+  }
+  .root {
+    padding: 12px;
+    gap: 14px;
+  }
+  .section {
+    padding: 12px;
+  }
+}
+
+@media (min-width: 1025px) {
+  .hideOnDesktop {
+    display: none !important;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 1024px) {
+  .hideOnTablet {
+    display: none !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .hideOnMobile {
+    display: none !important;
+  }
+}
+
+/* Studio Canvas Viewport Simulation */
+.document[data-viewport="tablet"] .column {
+  grid-column: span var(--col-span-tablet, var(--col-span-desktop, 12)) !important;
+}
+
+.document[data-viewport="tablet"] .root {
+  padding: 16px;
+  gap: 16px;
+}
+
+.document[data-viewport="mobile"] .column {
+  grid-column: span var(--col-span-mobile, 12) !important;
+}
+
+.document[data-viewport="mobile"] .row {
+  gap: 12px;
+}
+
+.document[data-viewport="mobile"] .root {
+  padding: 12px;
+  gap: 14px;
+}
+
+.document[data-viewport="mobile"] .section {
+  padding: 12px;
+}
+
+.hiddenInViewportPreview {
+  opacity: 0.3;
+  outline: 1px dashed rgba(148, 163, 184, 0.5) !important;
+}
+
+.hiddenViewportBadge {
+  position: absolute;
+  top: 4px;
+  inset-inline-end: 4px;
+  z-index: 25;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  font-size: 0.65rem;
+  font-weight: 600;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  color: #cbd5e1;
+  pointer-events: none;
+}
+
+/* AJAX Dynamic Slot & Modal */
+.ajaxBadge {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: 6px;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  font-size: 0.64rem;
+  font-weight: 600;
+  background: rgba(56, 189, 248, 0.18);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #38bdf8;
+}
+
+.dynamicSlot {
+  position: relative;
+  min-width: 0;
+}
+
+.slotHeaderBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(56, 189, 248, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+}
+
+.slotHeaderTitle {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-text-primary, #e6edf3);
+}
+
+.slotBackBtn {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--ui-edge-strong, #34373c);
+  background: var(--ui-surface-2, #15161a);
+  color: var(--ui-ink, #f4f5f6);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.slotBackBtn:hover {
+  border-color: var(--ui-accent, #38bdf8);
+  color: var(--ui-accent, #38bdf8);
+}
+
+.slotModalOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 999999;
+  background: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.slotModalDialog {
+  width: 100%;
+  max-width: 760px;
+  max-height: 88vh;
+  background: var(--color-surface-raised, #15161a);
+  border: 1px solid var(--color-border-subtle, #34373c);
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.slotModalHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--color-border-subtle, #26282c);
+  color: var(--color-text-primary, #f4f5f6);
+}
+
+.slotModalBody {
+  padding: 16px;
+  overflow-y: auto;
 }
 
 .selectable {

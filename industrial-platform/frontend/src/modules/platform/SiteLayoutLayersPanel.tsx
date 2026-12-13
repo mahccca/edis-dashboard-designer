@@ -17,7 +17,9 @@ import {
   BRAND_PALETTES,
   buildSiteLayoutTree,
   flattenLayers,
+  SITE_THEME_PRESETS,
   type SiteLayoutLayerNode,
+  type SiteThemePreset,
 } from "./siteLayoutNodes";
 import styles from "./SiteLayoutStudio.module.css";
 
@@ -36,6 +38,7 @@ interface Props {
   onQuickToggleHeader: () => void;
   onQuickToggleFooter: () => void;
   onQuickDataEnv: (mode: "auto" | "test" | "live") => void;
+  onApplyPreset: (preset: SiteThemePreset) => void;
 }
 
 function LayerNodeIcon({ node }: { node: SiteLayoutLayerNode }) {
@@ -186,8 +189,18 @@ export function SiteLayoutLayersPanel({
   onQuickToggleHeader,
   onQuickToggleFooter,
   onQuickDataEnv,
+  onApplyPreset,
 }: Props) {
   const [leftTab, setLeftTab] = useState<"blocks" | "layers">("layers");
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>({
+    templates: true,
+    sections: false,
+    brandPalettes: false,
+    dataMode: false,
+    themePresets: false,
+  });
+  const toggleSection = (key: string) =>
+    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
   const [dragging, setDragging] = useState<DragPayload | null>(null);
   const [dropTargetId, setDropTargetId] = useState<string | null>(null);
 
@@ -324,169 +337,330 @@ export function SiteLayoutLayersPanel({
       {leftTab === "blocks" && (
         <div className={styles.blocksContainer}>
           {/* Category 1: Interactive Elements */}
-          <div className={styles.blockCategory}>
-            <div className={styles.blockCategoryTitle}>المان‌های تعاملی قالب (Template Blocks)</div>
-            <div className={styles.blockGrid}>
-              <button
-                type="button"
-                className={styles.blockCard}
-                onClick={() => {
-                  onAddMenuItem();
-                  setLeftTab("layers");
-                }}
-              >
-                <div className={styles.blockIconTile}>
-                  <MenuIcon size={15} />
-                </div>
-                <div className={styles.blockInfo}>
-                  <div className={styles.blockTitle}>آیتم منوی جدید (Menu Item)</div>
-                  <div className={styles.blockDesc}>افزودن لینک یا دکمه اکشن به منوی ناوبری</div>
-                </div>
-                <span className={styles.blockAddBtn}>+ افزودن</span>
-              </button>
+          <div className={`t-acc ${styles.presetAccordion}`} data-open={openSections.templates ? "true" : "false"}>
+            <button
+              type="button"
+              className={styles.presetAccordionTrigger}
+              onClick={() => toggleSection("templates")}
+              aria-expanded={Boolean(openSections.templates)}
+            >
+              <span className={styles.presetAccordionTitleWrap}>
+                <span>المان‌های تعاملی قالب (Template Blocks)</span>
+              </span>
+              <span className={styles.presetAccordionMeta}>
+                <span className={styles.presetAccordionCount}>3 المان</span>
+                <svg className="t-acc-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </span>
+            </button>
+            <div className="t-acc-panel">
+              <div className={`t-acc-panel-inner ${styles.presetAccordionBody}`}>
+                <div className={styles.blockGrid}>
+                  <button
+                    type="button"
+                    className={styles.blockCard}
+                    onClick={() => {
+                      onAddMenuItem();
+                      setLeftTab("layers");
+                    }}
+                  >
+                    <div className={styles.blockIconTile}>
+                      <MenuIcon size={15} />
+                    </div>
+                    <div className={styles.blockInfo}>
+                      <div className={styles.blockTitle}>آیتم منوی جدید (Menu Item)</div>
+                      <div className={styles.blockDesc}>افزودن لینک یا دکمه اکشن به منوی ناوبری</div>
+                    </div>
+                    <span className={styles.blockAddBtn}>+ افزودن</span>
+                  </button>
 
-              <button
-                type="button"
-                className={styles.blockCard}
-                onClick={() => {
-                  onAddHeaderKpi();
-                  setLeftTab("layers");
-                }}
-              >
-                <div className={styles.blockIconTile}>
-                  <KpiSignalIcon size={15} />
-                </div>
-                <div className={styles.blockInfo}>
-                  <div className={styles.blockTitle}>شاخص تله‌متری هدر (Header KPI)</div>
-                  <div className={styles.blockDesc}>نمایش بلادرنگ مقدار از API یا بایندینگ</div>
-                </div>
-                <span className={styles.blockAddBtn}>+ افزودن</span>
-              </button>
+                  <button
+                    type="button"
+                    className={styles.blockCard}
+                    onClick={() => {
+                      onAddHeaderKpi();
+                      setLeftTab("layers");
+                    }}
+                  >
+                    <div className={styles.blockIconTile}>
+                      <KpiSignalIcon size={15} />
+                    </div>
+                    <div className={styles.blockInfo}>
+                      <div className={styles.blockTitle}>شاخص تله‌متری هدر (Header KPI)</div>
+                      <div className={styles.blockDesc}>نمایش بلادرنگ مقدار از API یا بایندینگ</div>
+                    </div>
+                    <span className={styles.blockAddBtn}>+ افزودن</span>
+                  </button>
 
-              <button
-                type="button"
-                className={styles.blockCard}
-                onClick={() => {
-                  onAddFooterLink();
-                  setLeftTab("layers");
-                }}
-              >
-                <div className={styles.blockIconTile}>
-                  <LinkIcon size={15} />
+                  <button
+                    type="button"
+                    className={styles.blockCard}
+                    onClick={() => {
+                      onAddFooterLink();
+                      setLeftTab("layers");
+                    }}
+                  >
+                    <div className={styles.blockIconTile}>
+                      <LinkIcon size={15} />
+                    </div>
+                    <div className={styles.blockInfo}>
+                      <div className={styles.blockTitle}>لینک فوتر (Footer Quick Link)</div>
+                      <div className={styles.blockDesc}>افزودن پیوند دسترسی سریع در فوتر سایت</div>
+                    </div>
+                    <span className={styles.blockAddBtn}>+ افزودن</span>
+                  </button>
                 </div>
-                <div className={styles.blockInfo}>
-                  <div className={styles.blockTitle}>لینک فوتر (Footer Quick Link)</div>
-                  <div className={styles.blockDesc}>افزودن پیوند دسترسی سریع در فوتر سایت</div>
-                </div>
-                <span className={styles.blockAddBtn}>+ افزودن</span>
-              </button>
+              </div>
             </div>
           </div>
 
           {/* Category 2: Quick Structure Toggles */}
-          <div className={styles.blockCategory}>
-            <div className={styles.blockCategoryTitle}>ساختار و بخش‌های سراسری (Global Sections)</div>
-            <div className={styles.blockGrid}>
-              <button
-                type="button"
-                className={styles.blockCard}
-                onClick={onQuickToggleHeader}
-              >
-                <div className={styles.blockIconTile}>
-                  <HeaderIcon size={15} />
-                </div>
-                <div className={styles.blockInfo}>
-                  <div className={styles.blockTitle}>هدر سراسری سایت</div>
-                  <div className={styles.blockDesc}>
-                    وضعیت فعلی: {layout.header.enabled ? "فعال" : "غیرفعال"}
-                  </div>
-                </div>
-                <span className={styles.blockAddBtn}>
-                  {layout.header.enabled ? "خاموش" : "روشن"}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                className={styles.blockCard}
-                onClick={onQuickToggleFooter}
-              >
-                <div className={styles.blockIconTile}>
-                  <FooterIcon size={15} />
-                </div>
-                <div className={styles.blockInfo}>
-                  <div className={styles.blockTitle}>فوتر سراسری سایت</div>
-                  <div className={styles.blockDesc}>
-                    وضعیت فعلی: {layout.footer.enabled ? "فعال" : "غیرفعال"}
-                  </div>
-                </div>
-                <span className={styles.blockAddBtn}>
-                  {layout.footer.enabled ? "خاموش" : "روشن"}
-                </span>
-              </button>
-            </div>
-          </div>
-
-          {/* Category 3: Brand Color Palettes */}
-          <div className={styles.blockCategory}>
-            <div className={styles.blockCategoryTitle}>پالت‌های آماده برند (Brand Presets)</div>
-            <div className={styles.blockGrid}>
-              {BRAND_PALETTES.map((p) => {
-                const isActive = layout.theme.brandColor.toLowerCase() === p.hex.toLowerCase();
-                return (
+          <div className={`t-acc ${styles.presetAccordion}`} data-open={openSections.sections ? "true" : "false"}>
+            <button
+              type="button"
+              className={styles.presetAccordionTrigger}
+              onClick={() => toggleSection("sections")}
+              aria-expanded={Boolean(openSections.sections)}
+            >
+              <span className={styles.presetAccordionTitleWrap}>
+                <span>ساختار و بخش‌های سراسری (Global Sections)</span>
+              </span>
+              <span className={styles.presetAccordionMeta}>
+                <span className={styles.presetAccordionCount}>2 بخش</span>
+                <svg className="t-acc-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </span>
+            </button>
+            <div className="t-acc-panel">
+              <div className={`t-acc-panel-inner ${styles.presetAccordionBody}`}>
+                <div className={styles.blockGrid}>
                   <button
-                    key={p.hex}
                     type="button"
                     className={styles.blockCard}
-                    onClick={() => onQuickBrandColor(p.hex)}
-                  >
-                    <div
-                      className={styles.blockIconTile}
-                      style={{ background: p.hex, borderColor: "rgba(255,255,255,0.2)" }}
-                    />
-                    <div className={styles.blockInfo}>
-                      <div className={styles.blockTitle}>{p.name}</div>
-                      <div className={styles.blockDesc} dir="ltr">{p.hex}</div>
-                    </div>
-                    <span className={styles.blockAddBtn}>
-                      {isActive ? "فعال" : "اعمال"}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Category 4: Data Environment Presets */}
-          <div className={styles.blockCategory}>
-            <div className={styles.blockCategoryTitle}>محیط ایمنی داده‌ها (Data Mode)</div>
-            <div className={styles.blockGrid}>
-              {(
-                [
-                  { id: "auto", title: "تشخیص خودکار (Auto)", desc: "بر اساس منابع داده صفحه" },
-                  { id: "test", title: "محیط آزمایشی (Test)", desc: "شبیه‌سازی با برچسب هشدار" },
-                  { id: "live", title: "عملیاتی زنده (Live SCADA)", desc: "داده‌های معتبر نیروگاهی" },
-                ] as const
-              ).map((env) => {
-                const activeEnv = (layout.dataEnvironment ?? "auto") === env.id;
-                return (
-                  <button
-                    key={env.id}
-                    type="button"
-                    className={styles.blockCard}
-                    onClick={() => onQuickDataEnv(env.id)}
+                    onClick={onQuickToggleHeader}
                   >
                     <div className={styles.blockIconTile}>
-                      <DataEnvIcon size={15} />
+                      <HeaderIcon size={15} />
                     </div>
                     <div className={styles.blockInfo}>
-                      <div className={styles.blockTitle}>{env.title}</div>
-                      <div className={styles.blockDesc}>{env.desc}</div>
+                      <div className={styles.blockTitle}>هدر سراسری سایت</div>
+                      <div className={styles.blockDesc}>
+                        وضعیت فعلی: {layout.header.enabled ? "فعال" : "غیرفعال"}
+                      </div>
                     </div>
-                    <span className={styles.blockAddBtn}>{activeEnv ? "فعال" : "انتخاب"}</span>
+                    <span className={styles.blockAddBtn}>
+                      {layout.header.enabled ? "خاموش" : "روشن"}
+                    </span>
                   </button>
-                );
-              })}
+
+                  <button
+                    type="button"
+                    className={styles.blockCard}
+                    onClick={onQuickToggleFooter}
+                  >
+                    <div className={styles.blockIconTile}>
+                      <FooterIcon size={15} />
+                    </div>
+                    <div className={styles.blockInfo}>
+                      <div className={styles.blockTitle}>فوتر سراسری سایت</div>
+                      <div className={styles.blockDesc}>
+                        وضعیت فعلی: {layout.footer.enabled ? "فعال" : "غیرفعال"}
+                      </div>
+                    </div>
+                    <span className={styles.blockAddBtn}>
+                      {layout.footer.enabled ? "خاموش" : "روشن"}
+                    </span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Category 3: Brand Color Palettes (Collapsible Accordion) */}
+          <div className={`t-acc ${styles.presetAccordion}`} data-open={openSections.brandPalettes ? "true" : "false"}>
+            <button
+              type="button"
+              className={styles.presetAccordionTrigger}
+              onClick={() => toggleSection("brandPalettes")}
+              aria-expanded={Boolean(openSections.brandPalettes)}
+            >
+              <span className={styles.presetAccordionTitleWrap}>
+                <span
+                  className={styles.presetAccordionDot}
+                  style={{ background: layout.theme.brandColor }}
+                />
+                <span>پالت‌های آماده برند (Brand Presets)</span>
+              </span>
+              <span className={styles.presetAccordionMeta}>
+                <span className={styles.presetAccordionCount}>{BRAND_PALETTES.length} رنگ</span>
+                <svg
+                  className="t-acc-chevron"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </span>
+            </button>
+            <div className="t-acc-panel">
+              <div className={`t-acc-panel-inner ${styles.presetAccordionBody}`}>
+                <div className={styles.blockGrid}>
+                  {BRAND_PALETTES.map((p) => {
+                    const isActive = layout.theme.brandColor.toLowerCase() === p.hex.toLowerCase();
+                    return (
+                      <button
+                        key={p.hex}
+                        type="button"
+                        className={styles.blockCard}
+                        onClick={() => onQuickBrandColor(p.hex)}
+                      >
+                        <div
+                          className={styles.blockIconTile}
+                          style={{ background: p.hex, borderColor: "rgba(255,255,255,0.2)" }}
+                        />
+                        <div className={styles.blockInfo}>
+                          <div className={styles.blockTitle}>{p.name}</div>
+                          <div className={styles.blockDesc} dir="ltr">{p.hex}</div>
+                        </div>
+                        <span className={styles.blockAddBtn}>
+                          {isActive ? "فعال" : "اعمال"}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Category 4: Data Environment Presets (Collapsible Accordion) */}
+          <div className={`t-acc ${styles.presetAccordion}`} data-open={openSections.dataMode ? "true" : "false"}>
+            <button
+              type="button"
+              className={styles.presetAccordionTrigger}
+              onClick={() => toggleSection("dataMode")}
+              aria-expanded={Boolean(openSections.dataMode)}
+            >
+              <span className={styles.presetAccordionTitleWrap}>
+                <span>محیط ایمنی داده‌ها (Data Mode)</span>
+              </span>
+              <span className={styles.presetAccordionMeta}>
+                <span className={styles.presetAccordionCount}>
+                  {(layout.dataEnvironment ?? "auto") === "live"
+                    ? "Live"
+                    : (layout.dataEnvironment ?? "auto") === "test"
+                    ? "Test"
+                    : "Auto"}
+                </span>
+                <svg className="t-acc-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </span>
+            </button>
+            <div className="t-acc-panel">
+              <div className={`t-acc-panel-inner ${styles.presetAccordionBody}`}>
+                <div className={styles.blockGrid}>
+                  {(
+                    [
+                      { id: "auto", title: "تشخیص خودکار (Auto)", desc: "بر اساس منابع داده صفحه" },
+                      { id: "test", title: "محیط آزمایشی (Test)", desc: "شبیه‌سازی با برچسب هشدار" },
+                      { id: "live", title: "عملیاتی زنده (Live SCADA)", desc: "داده‌های معتبر نیروگاهی" },
+                    ] as const
+                  ).map((env) => {
+                    const activeEnv = (layout.dataEnvironment ?? "auto") === env.id;
+                    return (
+                      <button
+                        key={env.id}
+                        type="button"
+                        className={styles.blockCard}
+                        onClick={() => onQuickDataEnv(env.id)}
+                      >
+                        <div className={styles.blockIconTile}>
+                          <DataEnvIcon size={15} />
+                        </div>
+                        <div className={styles.blockInfo}>
+                          <div className={styles.blockTitle}>{env.title}</div>
+                          <div className={styles.blockDesc}>{env.desc}</div>
+                        </div>
+                        <span className={styles.blockAddBtn}>{activeEnv ? "فعال" : "انتخاب"}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Category 5: Named Theme Presets (Collapsible Accordion) */}
+          <div className={`t-acc ${styles.presetAccordion}`} data-open={openSections.themePresets ? "true" : "false"}>
+            <button
+              type="button"
+              className={styles.presetAccordionTrigger}
+              onClick={() => toggleSection("themePresets")}
+              aria-expanded={Boolean(openSections.themePresets)}
+            >
+              <span className={styles.presetAccordionTitleWrap}>
+                <span
+                  className={styles.presetAccordionDot}
+                  style={{ background: layout.theme.brandColor }}
+                />
+                <span>پیش‌تنظیم‌های تم آماده (Theme Presets)</span>
+              </span>
+              <span className={styles.presetAccordionMeta}>
+                <span className={styles.presetAccordionCount}>{SITE_THEME_PRESETS.length} تم</span>
+                <svg
+                  className="t-acc-chevron"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </span>
+            </button>
+            <div className="t-acc-panel">
+              <div className={`t-acc-panel-inner ${styles.presetAccordionBody}`}>
+                <div className={styles.blockGrid}>
+                  {SITE_THEME_PRESETS.map((preset) => {
+                    const isActive =
+                      layout.theme.brandColor.toLowerCase() === preset.theme.brandColor.toLowerCase() &&
+                      layout.theme.borderRadius === preset.theme.borderRadius;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        className={styles.blockCard}
+                        onClick={() => onApplyPreset(preset)}
+                      >
+                        <div
+                          className={styles.blockIconTile}
+                          style={{ background: preset.accentHex, borderColor: "rgba(255,255,255,0.2)" }}
+                        />
+                        <div className={styles.blockInfo}>
+                          <div className={styles.blockTitle}>{preset.name}</div>
+                          <div className={styles.blockDesc}>{preset.description}</div>
+                        </div>
+                        <span className={styles.blockAddBtn}>{isActive ? "فعال" : "اعمال"}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
           </div>
         </div>

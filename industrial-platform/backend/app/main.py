@@ -10,6 +10,7 @@ from app.modules.data_sources.api import router as data_sources_router
 from app.modules.design.api import router as pages_router
 from app.modules.iam.api import router as auth_router
 from app.modules.industrial_objects.api import router as objects_router
+from app.modules.media.api import router as media_router
 from app.modules.projects.api import router as projects_router
 from app.modules.runtime.api import router as runtime_router
 
@@ -40,7 +41,7 @@ def create_app() -> FastAPI:
         return {"status": "ok"}
 
     for router in (auth_router, projects_router, components_router, objects_router, data_sources_router,
-                   bindings_router, pages_router, runtime_router):
+                   bindings_router, pages_router, media_router, runtime_router):
         api.include_router(router)
     app.include_router(api)
     return app

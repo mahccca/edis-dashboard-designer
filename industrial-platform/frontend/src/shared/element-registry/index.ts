@@ -2,6 +2,16 @@ import type { ComponentType } from "react";
 import type { BindingValue, ComponentSpec, DocNode, StyleBlock, StyleValue } from "../api/types";
 import type { Locale } from "../i18n";
 import { Chart } from "../renderers/Chart";
+import { DataTableWidget } from "../renderers/DataTableWidget";
+import {
+  InputControlWidget,
+  PasswordControlWidget,
+  SelectControlWidget,
+  SubmitControlWidget,
+  SwitchControlWidget,
+  TextareaControlWidget,
+} from "../renderers/FormControlWidget";
+import { FormWidget } from "../renderers/FormWidget";
 import { Gauge } from "../renderers/Gauge";
 import { ImageWidget } from "../renderers/ImageWidget";
 import { KpiCard } from "../renderers/KpiCard";
@@ -48,6 +58,14 @@ const REGISTRY = new Map<string, ComponentType<RendererProps>>([
   ["builtin.industrial-panel@1", IndustrialPanelWidget],
   ["builtin.svg-cad@1", SvgCadWidget],
   ["builtin.model-3d@1", Model3dWidget],
+  ["builtin.data-table@1", DataTableWidget],
+  ["builtin.form@1", FormWidget],
+  ["builtin.input@1", InputControlWidget],
+  ["builtin.password@1", PasswordControlWidget],
+  ["builtin.select@1", SelectControlWidget],
+  ["builtin.textarea@1", TextareaControlWidget],
+  ["builtin.switch@1", SwitchControlWidget],
+  ["builtin.submit@1", SubmitControlWidget],
 ]);
 
 export function getRenderer(rendererId: string): ComponentType<RendererProps> | undefined {

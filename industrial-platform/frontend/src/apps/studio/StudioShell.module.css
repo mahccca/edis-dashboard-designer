@@ -2,33 +2,33 @@
   display: flex;
   min-height: 100vh;
   background:
-    radial-gradient(1200px 600px at 100% 0%, rgba(245, 165, 36, 0.08), transparent 55%),
+    radial-gradient(1200px 600px at 100% 0%, rgba(56, 189, 248, 0.07), transparent 55%),
     var(--studio-bg, #08090a);
-  color: var(--studio-fg, #e6edf3);
+  color: var(--studio-fg, #f4f5f6);
 }
 
 .shell[data-theme="day"] {
   --studio-bg: #f4f6f9;
-  --studio-fg: #1f2328;
-  --studio-nav-bg: rgba(255, 255, 255, 0.78);
-  --studio-nav-border: rgba(0, 0, 0, 0.09);
-  --studio-nav-muted: #57606a;
-  --studio-nav-hover: rgba(0, 0, 0, 0.06);
-  --studio-nav-active: rgba(56, 189, 248, 0.15);
+  --studio-fg: #0f172a;
+  --studio-nav-bg: rgba(255, 255, 255, 0.82);
+  --studio-nav-border: rgba(15, 23, 42, 0.09);
+  --studio-nav-muted: #64748b;
+  --studio-nav-hover: rgba(15, 23, 42, 0.06);
+  --studio-nav-active: rgba(2, 132, 199, 0.14);
   --studio-accent: #0284c7;
   background:
-    radial-gradient(1200px 600px at 100% 0%, rgba(245, 165, 36, 0.1), transparent 55%),
+    radial-gradient(1200px 600px at 100% 0%, rgba(2, 132, 199, 0.07), transparent 55%),
     var(--studio-bg);
 }
 
 .shell[data-theme="night"] {
   --studio-bg: #08090a;
   --studio-fg: #f4f5f6;
-  --studio-nav-bg: rgba(17, 21, 28, 0.72);
+  --studio-nav-bg: rgba(17, 18, 20, 0.78);
   --studio-nav-border: rgba(255, 255, 255, 0.09);
-  --studio-nav-muted: #8b98a5;
+  --studio-nav-muted: #9ca3af;
   --studio-nav-hover: rgba(255, 255, 255, 0.08);
-  --studio-nav-active: rgba(56, 189, 248, 0.18);
+  --studio-nav-active: rgba(56, 189, 248, 0.16);
   --studio-accent: #38bdf8;
 }
 
@@ -66,20 +66,21 @@
   width: 44px;
   height: 44px;
   border-radius: 16px;
-  background: linear-gradient(135deg, rgba(245, 165, 36, 0.2), rgba(56, 189, 248, 0.15));
-  border: 1px solid rgba(245, 165, 36, 0.35);
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(14, 165, 233, 0.1));
+  border: 1px solid rgba(56, 189, 248, 0.38);
+  color: var(--studio-accent, #38bdf8);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(245, 165, 36, 0.15);
+  box-shadow: 0 4px 14px rgba(56, 189, 248, 0.16);
   transition: all 0.18s ease;
 }
 
 .brandLogo:hover {
   transform: scale(1.06);
-  border-color: rgba(245, 165, 36, 0.6);
-  box-shadow: 0 6px 18px rgba(245, 165, 36, 0.25);
+  border-color: rgba(56, 189, 248, 0.65);
+  box-shadow: 0 6px 18px rgba(56, 189, 248, 0.28);
 }
 
 .brandIcon {

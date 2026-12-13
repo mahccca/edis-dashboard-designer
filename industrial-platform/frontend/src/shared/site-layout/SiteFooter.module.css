@@ -225,4 +225,38 @@
   outline: 1px dashed rgba(56, 189, 248, 0.6);
 }
 
+/* ========================================================
+   RESPONSIVE FOOTER (Runtime @media + Studio data-viewport)
+   ======================================================== */
+@media (max-width: 768px) {
+  .footer {
+    padding: 20px 16px 16px;
+  }
+  .topGrid {
+    grid-template-columns: 1fr !important;
+    gap: 16px;
+  }
+  .bottomBar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+}
+
+:global([data-viewport="tablet"]) .footer,
+:global([data-viewport="mobile"]) .footer {
+  padding: 18px 14px 14px;
+}
+
+:global([data-viewport="mobile"]) .topGrid {
+  grid-template-columns: 1fr !important;
+  gap: 14px;
+}
+
+:global([data-viewport="mobile"]) .bottomBar {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
 

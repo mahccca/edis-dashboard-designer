@@ -6,12 +6,14 @@ import type { Locale } from "../../shared/i18n";
 import { useLiveValues, type LiveStatus } from "../../shared/live-data";
 import { ThemeToggle } from "../../shared/ui/ThemeToggle";
 import {
+  fetchRuntimeSiteLayout,
   loadSiteLayout,
   projectThemeToCssVars,
   projectThemeToTokens,
   saveSharedHeaderNode,
   SiteFooter,
   SiteHeader,
+  type SiteLayoutConfig,
 } from "../../shared/site-layout";
 import { localize } from "../../shared/i18n";
 import { NodeView, ThemeScope } from "../../shared/rendering/DocumentRenderer";
@@ -124,11 +126,26 @@ export function RuntimeApp({ search }: { search: string }) {
     return () => ctrl.abort();
   }, [site, currentPath]);
 
-  const siteLayout = loadSiteLayout(
-    site,
-    activeBundle?.page?.title ? localize(activeBundle.page.title, "fa") : site,
-    site
-  );
+  const [remoteSiteLayout, setRemoteSiteLayout] = useState<SiteLayoutConfig | null>(null);
+
+  useEffect(() => {
+    if (!site) return;
+    const ctrl = new AbortController();
+    fetchRuntimeSiteLayout(site, site, ctrl.signal).then((cfg) => {
+      if (!ctrl.signal.aborted && cfg) {
+        setRemoteSiteLayout(cfg);
+      }
+    });
+    return () => ctrl.abort();
+  }, [site]);
+
+  const siteLayout =
+    remoteSiteLayout ??
+    loadSiteLayout(
+      site,
+      activeBundle?.page?.title ? localize(activeBundle.page.title, "fa") : site,
+      site
+    );
 
   const documentDefault = activeBundle?.document?.settings?.colorScheme;
   const effectiveDefault =

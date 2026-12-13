@@ -15,6 +15,7 @@ import type {
 import type { AppearanceMode } from "../../shared/style-engine/parts";
 import ui from "../../shared/ui/controls.module.css";
 import { TrashIcon } from "../../shared/ui/TrashIcon";
+import { MediaPickerModal } from "./MediaLibrary";
 import {
   CheckIcon,
   CopyIcon,
@@ -29,8 +30,10 @@ import {
   HEADER_BLOCK_META,
   LOGO_ICONS,
   PLACEMENT_OPTIONS,
+  SITE_THEME_PRESETS,
   textFa,
   type SiteLayoutLayerNode,
+  type SiteThemePreset,
 } from "./siteLayoutNodes";
 import styles from "./SiteLayoutStudio.module.css";
 
@@ -69,6 +72,7 @@ interface Props {
   syncingTheme: boolean;
   syncResult: { text: string; error?: boolean } | null;
   onSyncThemeToAllPages: () => void;
+  onApplyPreset: (preset: SiteThemePreset) => void;
 }
 
 function ColorPickerRow({
@@ -136,8 +140,11 @@ export function SiteLayoutInspector({
   syncingTheme,
   syncResult,
   onSyncThemeToAllPages,
+  onApplyPreset,
 }: Props) {
   const [rightTab, setRightTab] = useState<"style" | "detail">("detail");
+  const [presetsOpen, setPresetsOpen] = useState(false);
+  const [mediaPickerOpen, setMediaPickerOpen] = useState(false);
 
   const currentHeaderOrder: HeaderSectionId[] =
     layout.header.headerOrder && layout.header.headerOrder.length > 0
@@ -663,15 +670,25 @@ export function SiteLayoutInspector({
 
               <label className={ui.field}>
                 <span className={ui.label}>آدرس تصویر لوگو (URL):</span>
-                <input
-                  className={ui.input}
-                  dir="ltr"
-                  placeholder="https://.../logo.png"
-                  value={layout.header.logo.imageUrl ?? ""}
-                  onChange={(e) =>
-                    onUpdateHeader({ logo: { ...layout.header.logo, imageUrl: e.target.value } })
-                  }
-                />
+                <div className={styles.row}>
+                  <input
+                    className={ui.input}
+                    dir="ltr"
+                    placeholder="https://.../logo.png"
+                    value={layout.header.logo.imageUrl ?? ""}
+                    onChange={(e) =>
+                      onUpdateHeader({ logo: { ...layout.header.logo, imageUrl: e.target.value } })
+                    }
+                  />
+                  <button
+                    type="button"
+                    className={ui.button}
+                    style={{ whiteSpace: "nowrap" }}
+                    onClick={() => setMediaPickerOpen(true)}
+                  >
+                    گالری / آپلود
+                  </button>
+                </div>
               </label>
 
               <label className={ui.field}>
@@ -1746,6 +1763,81 @@ export function SiteLayoutInspector({
           </button>
         </div>
 
+        {/* ---- THEME PRESETS (COLLAPSIBLE ACCORDION) ---- */}
+        <div className={`t-acc ${styles.presetAccordion}`} data-open={presetsOpen ? "true" : "false"}>
+          <button
+            type="button"
+            className={styles.presetAccordionTrigger}
+            onClick={() => setPresetsOpen((v) => !v)}
+            aria-expanded={presetsOpen}
+          >
+            <span className={styles.presetAccordionTitleWrap}>
+              <span
+                className={styles.presetAccordionDot}
+                style={{ background: layout.theme.brandColor }}
+              />
+              <span>پیش‌تنظیم‌های تم آماده (Theme Presets)</span>
+            </span>
+            <span className={styles.presetAccordionMeta}>
+              <span className={styles.presetAccordionCount}>
+                {SITE_THEME_PRESETS.find(
+                  (p) =>
+                    layout.theme.brandColor.toLowerCase() === p.theme.brandColor.toLowerCase() &&
+                    layout.theme.borderRadius === p.theme.borderRadius,
+                )?.name ?? `${SITE_THEME_PRESETS.length} تم`}
+              </span>
+              <svg
+                className="t-acc-chevron"
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </span>
+          </button>
+          <div className="t-acc-panel">
+            <div className={`t-acc-panel-inner ${styles.presetAccordionBody}`}>
+              <div className={styles.presetGrid}>
+                {SITE_THEME_PRESETS.map((preset) => {
+                  const isActive =
+                    layout.theme.brandColor.toLowerCase() === preset.theme.brandColor.toLowerCase() &&
+                    layout.theme.borderRadius === preset.theme.borderRadius;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      className={`${styles.presetCard} ${isActive ? styles.presetCardActive : ""}`}
+                      onClick={() => onApplyPreset(preset)}
+                      title={preset.description}
+                    >
+                      <span
+                        className={styles.presetSwatch}
+                        style={{ background: preset.accentHex }}
+                      />
+                      <div className={styles.presetInfo}>
+                        <div className={styles.presetName}>{preset.name}</div>
+                        <div className={styles.presetDesc}>{preset.description}</div>
+                      </div>
+                      {isActive && (
+                        <span className={styles.presetActiveCheck}>
+                          <CheckIcon size={13} />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div>
           <div className={styles.inspectorSectionTitle}>
             <span>رنگ اصلی برند (PRIMARY BRAND COLOR)</span>
@@ -1905,6 +1997,16 @@ export function SiteLayoutInspector({
 
         {rightTab === "detail" ? renderDetailSection() : renderStyleSection()}
       </div>
+
+      <MediaPickerModal
+        open={mediaPickerOpen}
+        project={project}
+        defaultKind="all"
+        onSelect={(asset) => {
+          onUpdateHeader({ logo: { ...layout.header.logo, imageUrl: asset.url } });
+        }}
+        onClose={() => setMediaPickerOpen(false)}
+      />
     </div>
   );
 }

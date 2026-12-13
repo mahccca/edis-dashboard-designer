@@ -4,8 +4,11 @@ import type { DocumentContent, PageSummary, Project } from "../../shared/api/typ
 import { history, type History } from "../../shared/document-engine";
 import { localize } from "../../shared/i18n";
 import {
+  fetchProjectSiteLayout,
+  fetchProjectSiteLayoutHistory,
   loadSiteLayout,
   projectThemeToCssVars,
+  saveProjectSiteLayoutRemote,
   saveSiteLayout,
   SiteFooter,
   SiteHeader,
@@ -22,6 +25,8 @@ import {
 } from "../../shared/site-layout";
 import { testApiEndpoint } from "../../shared/site-layout/kpi-api";
 import type { AppearanceMode } from "../../shared/style-engine/parts";
+import type { ResponsiveViewport } from "../../shared/rendering/DocumentRenderer";
+import { ViewportSwitcher } from "../../shared/ui/ViewportSwitcher";
 import ui from "../../shared/ui/controls.module.css";
 import { ThemeToggle } from "../../shared/ui/ThemeToggle";
 import { ResizeHandle, usePanelWidth } from "../page-builder/ResizeHandle";
@@ -51,6 +56,7 @@ import {
   DEFAULT_HEADER_ORDER,
   flattenLayers,
   PLACEMENT_OPTIONS,
+  type SiteThemePreset,
 } from "./siteLayoutNodes";
 import styles from "./SiteLayoutStudio.module.css";
 
@@ -78,6 +84,7 @@ export function SiteLayoutStudio({
   const [saved, setSaved] = useState<SiteLayoutConfig>(initialLayout);
   const [selectedId, setSelectedId] = useState<string>("site-root");
   const [previewMode, setPreviewMode] = useState<AppearanceMode>(appearanceMode);
+  const [viewport, setViewport] = useState<ResponsiveViewport>("desktop");
   const [previewPath, setPreviewPath] = useState<string>("/");
   const [pages, setPages] = useState<PageSummary[]>([]);
   const [toastMsg, setToastMsg] = useState<{ text: string; tone?: "success" | "info" } | null>(null);
@@ -105,13 +112,36 @@ export function SiteLayoutStudio({
   const [syncingTheme, setSyncingTheme] = useState(false);
   const [syncResult, setSyncResult] = useState<{ text: string; error?: boolean } | null>(null);
 
-  // Re-initialize if project switches
+  // Re-initialize if project switches, then hydrate from server DB
   useEffect(() => {
+    let cancelled = false;
     const fresh = loadSiteLayout(project.id, project.name, project.slug);
     setDocHistory(history.init(fresh));
     setSaved(fresh);
     setHistoryEntries(loadSiteLayoutHistory(project.id));
     setSelectedId("site-root");
+
+    fetchProjectSiteLayout(project.id, project.name, project.slug).then((res) => {
+      if (cancelled || !res.fromServer) return;
+      setDocHistory(history.init(res.layout));
+      setSaved(res.layout);
+    });
+    fetchProjectSiteLayoutHistory(project.id).then((items) => {
+      if (cancelled || !items || items.length === 0) return;
+      setHistoryEntries(
+        items.map((item) => ({
+          id: item.id,
+          versionNo: item.versionNo,
+          savedAt: item.savedAt,
+          summary: item.note || "ذخیره تنظیمات قالب و تم",
+          config: item.config,
+        })),
+      );
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, [project.id, project.name, project.slug]);
 
   useEffect(() => {
@@ -166,15 +196,28 @@ export function SiteLayoutStudio({
 
   // Save & Reset handlers
   const handleSave = () => {
+    const note = "ذخیره تنظیمات قالب، هدر، منو و تم";
     saveSiteLayout(layout, project.slug);
     setSaved(layout);
-    const updatedHistory = appendSiteLayoutHistory(
-      project.id,
-      layout,
-      "ذخیره تنظیمات قالب، هدر، منو و تم",
-    );
-    setHistoryEntries(updatedHistory);
+    const localHistory = appendSiteLayoutHistory(project.id, layout, note);
+    setHistoryEntries(localHistory);
     showToast("تنظیمات قالب، هدر، منو و تم با موفقیت ذخیره شد.");
+
+    void saveProjectSiteLayoutRemote(layout, project.slug, note).then((res) => {
+      if (res.savedToServer && res.historyEntry) {
+        const entry: SiteLayoutHistoryEntry = {
+          id: res.historyEntry.id,
+          versionNo: res.historyEntry.versionNo,
+          savedAt: res.historyEntry.savedAt,
+          summary: res.historyEntry.note || note,
+          config: res.historyEntry.config,
+        };
+        setHistoryEntries((prev) => {
+          const filtered = prev.filter((e) => e.id !== entry.id && e.versionNo !== entry.versionNo);
+          return [entry, ...filtered];
+        });
+      }
+    });
   };
 
   const handleReset = () => {
@@ -188,6 +231,15 @@ export function SiteLayoutStudio({
     commitLayout(() => cloned);
     setShowHistory(false);
     showToast(`نسخهٔ ${entry.versionNo} از تاریخچه در استودیو بارگذاری شد (برای اعمال نهایی ذخیره کنید).`, "info");
+  };
+
+  const handleApplyPreset = (preset: SiteThemePreset) => {
+    commitLayout((prev) => ({ ...prev, theme: preset.theme }));
+    if (preset.theme.defaultAppearance === "day") {
+      setPreviewMode("day");
+    } else {
+      setPreviewMode("night");
+    }
   };
 
   const handleSyncThemeToAllPages = async () => {
@@ -732,6 +784,9 @@ export function SiteLayoutStudio({
 
         <span className={styles.spacer} />
 
+        {/* Responsive Viewport Switcher */}
+        <ViewportSwitcher value={viewport} onChange={setViewport} />
+
         {/* Preview Night/Day Pill Toggle */}
         <div className={styles.themeToggleGroup} role="group" aria-label="حالت پیش‌نمایش">
           <button
@@ -877,6 +932,7 @@ export function SiteLayoutStudio({
             onQuickDataEnv={(mode) =>
               commitLayout((prev) => ({ ...prev, dataEnvironment: mode }))
             }
+            onApplyPreset={handleApplyPreset}
           />
           <ResizeHandle size={layersSize} label="تغییر اندازهٔ پنل لایه‌های قالب" />
         </div>
@@ -927,7 +983,14 @@ export function SiteLayoutStudio({
 
           <div className={styles.canvasScroll}>
             <div
-              className={styles.previewCanvas}
+              className={`${styles.previewCanvas} ${
+                viewport === "tablet"
+                  ? styles.previewCanvasTablet
+                  : viewport === "mobile"
+                  ? styles.previewCanvasMobile
+                  : ""
+              }`}
+              data-viewport={viewport}
               data-theme={previewMode}
               style={themeVars as CSSProperties}
             >
@@ -1235,6 +1298,7 @@ export function SiteLayoutStudio({
             syncingTheme={syncingTheme}
             syncResult={syncResult}
             onSyncThemeToAllPages={handleSyncThemeToAllPages}
+            onApplyPreset={handleApplyPreset}
           />
         </aside>
       </div>

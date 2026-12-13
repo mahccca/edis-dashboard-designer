@@ -9,9 +9,9 @@
   display: inline-flex;
   gap: 2px;
   padding: 3px;
-  border-radius: 10px;
-  border: 1px solid #2a3440;
-  background: #0f1419;
+  border-radius: var(--ui-radius-md, 8px);
+  border: 1px solid var(--ui-edge, #26282c);
+  background: var(--ui-well, #0d0e10);
   align-self: stretch;
 }
 
@@ -19,16 +19,17 @@
   flex: 1;
   border: none;
   background: transparent;
-  color: #8b98a5;
+  color: var(--ui-ink-3, #9ca3af);
   padding: 7px 10px;
-  border-radius: 8px;
+  border-radius: var(--ui-radius-sm, 6px);
   cursor: pointer;
   font-size: 0.8rem;
+  transition: all 0.15s ease;
 }
 
 .tabActive {
-  background: #243040;
-  color: #e6edf3;
+  background: var(--ui-surface-3, #1c1d21);
+  color: var(--ui-ink, #f4f5f6);
   font-weight: 600;
 }
 
@@ -61,9 +62,9 @@
 }
 
 .viewer {
-  border: 1px solid #2a3440;
-  border-radius: 10px;
-  background: #0c1117;
+  border: 1px solid var(--ui-edge, #26282c);
+  border-radius: var(--ui-radius-md, 8px);
+  background: var(--ui-well, #0d0e10);
   max-height: 320px;
   overflow: auto;
   padding: 6px 4px;
@@ -77,10 +78,10 @@
   width: 100%;
   border: none;
   background: transparent;
-  color: #c9d1d9;
+  color: var(--ui-ink-2, #e0e2e6);
   text-align: start;
   padding: 3px 8px;
-  border-radius: 6px;
+  border-radius: var(--ui-radius-sm, 6px);
   cursor: pointer;
   font-size: 12px;
   font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
@@ -88,12 +89,12 @@
 }
 
 .treeRow:hover {
-  background: rgba(245, 165, 36, 0.08);
+  background: var(--ui-accent-soft, rgba(56, 189, 248, 0.1));
 }
 
 .treeRowSelected {
-  background: rgba(245, 165, 36, 0.18);
-  outline: 1px solid rgba(245, 165, 36, 0.45);
+  background: var(--ui-accent-soft, rgba(56, 189, 248, 0.18));
+  outline: 1px solid var(--ui-accent-border, rgba(56, 189, 248, 0.45));
 }
 
 .twist {

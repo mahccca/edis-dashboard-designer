@@ -6,7 +6,12 @@ from app.core.auth import current, optional
 from app.main import create_app
 
 PUBLIC = {("POST", "/auth/login"), ("GET", "/health")}
-OPTIONAL_AUTH = {"/runtime/sites/{project_slug}/resolve", "/runtime/sites/{project_slug}/values"}
+OPTIONAL_AUTH = {
+    "/runtime/sites/{project_slug}/resolve",
+    "/runtime/sites/{project_slug}/values",
+    "/runtime/sites/{project_slug}/site-layout",
+    "/media/{asset_id}/content",
+}
 
 
 def _deps(dependant) -> set:  # type: ignore[no-untyped-def]

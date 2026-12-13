@@ -13,6 +13,21 @@ import {
 import { localize } from "../../shared/i18n";
 import ui from "../../shared/ui/controls.module.css";
 import { TrashIcon } from "../../shared/ui/TrashIcon";
+import {
+  AllGridIcon,
+  ButtonTileIcon,
+  ColumnTileIcon,
+  ComponentTileSvg,
+  FolderTileIcon,
+  HeadingTileIcon,
+  KpiHeaderTileIcon,
+  ReturnArrowIcon,
+  RowTileIcon,
+  SearchGlassIcon,
+  SectionTileIcon,
+  StickyHeaderTileIcon,
+  TextTileIcon,
+} from "./BlockCatalogIcons";
 import styles from "./Editor.module.css";
 
 const ADDABLE: NodeType[] = ["section", "row", "column", "heading", "text"];
@@ -182,7 +197,7 @@ function Tree({ node, parent, ctx }: { node: DocNode; parent: DocNode | null; ct
             <button type="button" className={ui.button} title="انتقال به بالا" aria-label="انتقال به بالا" onClick={() => ctx.onMove(node.id, -1)}>↑</button>
             <button type="button" className={ui.button} title="انتقال به پایین" aria-label="انتقال به پایین" onClick={() => ctx.onMove(node.id, 1)}>↓</button>
             <button type="button" className={`${ui.button} ${ui.iconButton} ${ui.dangerIcon}`} title="حذف" aria-label="حذف"
-                    onClick={() => ctx.onRemove(node.id)}><TrashIcon size={13} /></button>
+              onClick={() => ctx.onRemove(node.id)}><TrashIcon size={13} /></button>
           </span>
         )}
       </div>
@@ -208,6 +223,8 @@ export interface LayersProps {
 
 export function LayersPanel(props: LayersProps) {
   const [leftTab, setLeftTab] = useState<"blocks" | "layers">("layers");
+  const [blockSearch, setBlockSearch] = useState("");
+  const [libraryCategory, setLibraryCategory] = useState<string | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
   const [drop, setDrop] = useState<DropTarget | null>(null);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
@@ -325,7 +342,7 @@ export function LayersPanel(props: LayersProps) {
               <button
                 type="button"
                 className={ui.button}
-                style={{ borderColor: "rgba(245, 165, 36, 0.5)" }}
+                style={{ borderColor: "var(--ui-accent-border, rgba(56, 189, 248, 0.42))" }}
                 disabled={!canContain(target.type, "text", undefined, props.document.documentType)}
                 onClick={() => {
                   const node = createButtonNode(collectIds(props.document));
@@ -372,170 +389,261 @@ export function LayersPanel(props: LayersProps) {
         </>
       )}
 
-      {/* VIEW 2: BLOCKS / COMPONENT LIBRARY */}
-      {leftTab === "blocks" && (
-        <div className={styles.blocksContainer}>
-          {/* Category 1: Navigation & Layout */}
-          <div className={styles.blockCategory}>
-            <div className={styles.blockCategoryTitle}>هدر و ساختار صفحه (Layout & Navigation)</div>
-            <div className={styles.blockGrid}>
-              <div
-                className={styles.blockCard}
-                onClick={() => {
-                  const node = createHeaderSection(collectIds(props.document));
-                  props.onAdd("root", "section", undefined, node);
-                  setLeftTab("layers");
-                }}
-              >
-                <div className={styles.blockIconTile}>📌</div>
-                <div className={styles.blockInfo}>
-                  <div className={styles.blockTitle}>هدر چسبنده (Sticky Header)</div>
-                  <div className={styles.blockDesc}>نوار بالای صفحه ثابت و چسبان با لوگو و وضعیت</div>
-                </div>
-                <span className={styles.blockAddBtn}>+ افزودن</span>
-              </div>
+      {/* VIEW 2: BLOCKS / COMPONENT LIBRARY (Envision-inspired Tile Grid + Category Library) */}
+      {leftTab === "blocks" && (() => {
+        const q = blockSearch.trim().toLowerCase();
 
-              <div
-                className={styles.blockCard}
-                onClick={() => {
-                  const kpiSpec = props.components.find((c) => c.key?.includes("kpi"));
-                  const node = createMonitoringHeaderSection(collectIds(props.document), kpiSpec);
-                  props.onAdd("root", "section", undefined, node);
-                  setLeftTab("layers");
-                }}
-              >
-                <div className={styles.blockIconTile}>📊</div>
-                <div className={styles.blockInfo}>
-                  <div className={styles.blockTitle}>هدر مانیتورینگ KPI</div>
-                  <div className={styles.blockDesc}>هدر ویژه با چیپ‌های پایش آنلاین تله‌متری</div>
-                </div>
-                <span className={styles.blockAddBtn}>+ افزودن</span>
-              </div>
+        const standardItems = [
+          {
+            id: "sticky-header",
+            label: "هدر ثابت",
+            desc: "نوار بالای صفحه ثابت و چسبان با لوگو و وضعیت",
+            icon: <StickyHeaderTileIcon />,
+            onClick: () => {
+              const node = createHeaderSection(collectIds(props.document));
+              props.onAdd("root", "section", undefined, node);
+              setLeftTab("layers");
+            },
+          },
+          {
+            id: "kpi-header",
+            label: "هدر KPI",
+            desc: "هدر ویژه با چیپ‌های پایش آنلاین تله‌متری",
+            icon: <KpiHeaderTileIcon />,
+            onClick: () => {
+              const kpiSpec = props.components.find((c) => c.key?.includes("kpi"));
+              const node = createMonitoringHeaderSection(collectIds(props.document), kpiSpec);
+              props.onAdd("root", "section", undefined, node);
+              setLeftTab("layers");
+            },
+          },
+          {
+            id: "section",
+            label: "بخش",
+            desc: "بلوک کانتینر برای گروه‌بندی سطرها و ویجت‌ها (Section)",
+            icon: <SectionTileIcon />,
+            onClick: () => {
+              props.onAdd(target.id, "section");
+              setLeftTab("layers");
+            },
+          },
+          {
+            id: "row",
+            label: "سطر",
+            desc: "سطر افقی انعطاف‌پذیر با ستون‌بندی ۱۲ تایی (Row)",
+            icon: <RowTileIcon />,
+            onClick: () => {
+              props.onAdd(target.id, "row");
+              setLeftTab("layers");
+            },
+          },
+          {
+            id: "column",
+            label: "ستون",
+            desc: "ستون با عرض قابل تنظیم داخل سطر (Column)",
+            icon: <ColumnTileIcon />,
+            onClick: () => {
+              props.onAdd(target.id, "column");
+              setLeftTab("layers");
+            },
+          },
+          {
+            id: "button",
+            label: "دکمه",
+            desc: "دکمه اکشن با قابلیت اتصال لینک و تغییر رنگ",
+            icon: <ButtonTileIcon />,
+            onClick: () => {
+              const node = createButtonNode(collectIds(props.document));
+              props.onAdd(target.id, "text", undefined, node);
+              setLeftTab("layers");
+            },
+          },
+          {
+            id: "heading",
+            label: "تیتر",
+            desc: "عنوان سطح H1 تا H4 با سایزبندی داینامیک (Heading)",
+            icon: <HeadingTileIcon />,
+            onClick: () => {
+              props.onAdd(target.id, "heading");
+              setLeftTab("layers");
+            },
+          },
+          {
+            id: "text",
+            label: "متن",
+            desc: "متن توضیحات و لیبل همراه با پشتیبانی چندزبانه (Text)",
+            icon: <TextTileIcon />,
+            onClick: () => {
+              props.onAdd(target.id, "text");
+              setLeftTab("layers");
+            },
+          },
+        ].filter(
+          (item) =>
+            !q ||
+            item.label.toLowerCase().includes(q) ||
+            item.desc.toLowerCase().includes(q) ||
+            item.id.includes(q),
+        );
 
-              <div
-                className={styles.blockCard}
-                onClick={() => {
-                  props.onAdd(target.id, "section");
-                  setLeftTab("layers");
-                }}
-              >
-                <div className={styles.blockIconTile}>▣</div>
-                <div className={styles.blockInfo}>
-                  <div className={styles.blockTitle}>بخش اصلی (Section)</div>
-                  <div className={styles.blockDesc}>بلوک کانتینر برای گروه‌بندی سطرها و ویجت‌ها</div>
-                </div>
-                <span className={styles.blockAddBtn}>+ افزودن</span>
-              </div>
+        const categorizeSpec = (spec: ComponentSpec): string => {
+          const k = spec.key.toLowerCase();
+          if (k.includes("form") || k.includes("input") || k.includes("password") || k.includes("select") || k.includes("switch") || k.includes("submit") || k.includes("textarea")) {
+            return "forms";
+          }
+          if (k.includes("inverter") || k.includes("solar") || k.includes("pv") || k.includes("battery") || k.includes("bess") || k.includes("power")) {
+            return "power";
+          }
+          if (k.includes("tank") || k.includes("pump") || k.includes("motor") || k.includes("valve")) {
+            return "process";
+          }
+          if (k.includes("chart") || k.includes("trend") || k.includes("gauge") || k.includes("kpi") || k.includes("panel") || k.includes("table")) {
+            return "telemetry";
+          }
+          return "display";
+        };
 
-              <div
-                className={styles.blockCard}
-                onClick={() => {
-                  props.onAdd(target.id, "row");
-                  setLeftTab("layers");
-                }}
-              >
-                <div className={styles.blockIconTile}>☵</div>
-                <div className={styles.blockInfo}>
-                  <div className={styles.blockTitle}>سطر افقی (Row)</div>
-                  <div className={styles.blockDesc}>سطر افقی انعطاف‌پذیر با ستون‌بندی ۱۲ تایی</div>
-                </div>
-                <span className={styles.blockAddBtn}>+ افزودن</span>
-              </div>
+        const categoryDefs = [
+          { id: "all", label: "همه ویجت‌ها" },
+          { id: "forms", label: "فرم و ورودی‌ها" },
+          { id: "power", label: "برق و انرژی" },
+          { id: "process", label: "فرآیند و تجهیزات" },
+          { id: "telemetry", label: "پایش و جداول" },
+          { id: "display", label: "نمایش و رسانه" },
+        ];
 
-              <div
-                className={styles.blockCard}
-                onClick={() => {
-                  props.onAdd(target.id, "column");
-                  setLeftTab("layers");
-                }}
-              >
-                <div className={styles.blockIconTile}>❙</div>
-                <div className={styles.blockInfo}>
-                  <div className={styles.blockTitle}>ستون عمودی (Column)</div>
-                  <div className={styles.blockDesc}>ستون با عرض قابل تنظیم داخل سطر</div>
-                </div>
-                <span className={styles.blockAddBtn}>+ افزودن</span>
-              </div>
-            </div>
-          </div>
+        const filteredComponents = props.components.filter((spec) => {
+          const nameFa = localize(spec.name, "fa").toLowerCase();
+          const key = spec.key.toLowerCase();
+          const matchesQuery = !q || nameFa.includes(q) || key.includes(q);
+          if (!matchesQuery) return false;
+          if (!q && libraryCategory && libraryCategory !== "all") {
+            return categorizeSpec(spec) === libraryCategory;
+          }
+          return true;
+        });
 
-          {/* Category 2: Content & Actions */}
-          <div className={styles.blockCategory}>
-            <div className={styles.blockCategoryTitle}>محتوا و دکمه‌ها (Content & Actions)</div>
-            <div className={styles.blockGrid}>
-              <div
-                className={styles.blockCard}
-                onClick={() => {
-                  const node = createButtonNode(collectIds(props.document));
-                  props.onAdd(target.id, "text", undefined, node);
-                  setLeftTab("layers");
-                }}
-              >
-                <div className={styles.blockIconTile}>🔘</div>
-                <div className={styles.blockInfo}>
-                  <div className={styles.blockTitle}>دکمه تعاملی (Interactive Button)</div>
-                  <div className={styles.blockDesc}>دکمه اکشن با قابلیت اتصال لینک و تغییر رنگ</div>
-                </div>
-                <span className={styles.blockAddBtn}>+ افزودن</span>
-              </div>
+        const activeCategoryLabel =
+          categoryDefs.find((c) => c.id === libraryCategory)?.label ?? "همه دسته‌ها";
 
-              <div
-                className={styles.blockCard}
-                onClick={() => {
-                  props.onAdd(target.id, "heading");
-                  setLeftTab("layers");
-                }}
-              >
-                <div className={styles.blockIconTile}>T</div>
-                <div className={styles.blockInfo}>
-                  <div className={styles.blockTitle}>تیتر و سربرگ (Heading)</div>
-                  <div className={styles.blockDesc}>عنوان سطح H1 تا H4 با سایزبندی داینامیک</div>
-                </div>
-                <span className={styles.blockAddBtn}>+ افزودن</span>
+        return (
+          <div className={styles.blocksContainer}>
+            {/* Top Search Bar */}
+            <div className={styles.blocksSearchRow}>
+              <div className={styles.blocksSearchInputWrap}>
+                <SearchGlassIcon size={14} className={styles.blocksSearchIcon} />
+                <input
+                  type="search"
+                  className={styles.blocksSearchInput}
+                  placeholder="جستجوی کامپوننت..."
+                  value={blockSearch}
+                  onChange={(e) => setBlockSearch(e.target.value)}
+                  aria-label="جستجوی کامپوننت"
+                />
               </div>
-
-              <div
-                className={styles.blockCard}
-                onClick={() => {
-                  props.onAdd(target.id, "text");
-                  setLeftTab("layers");
-                }}
-              >
-                <div className={styles.blockIconTile}>≡</div>
-                <div className={styles.blockInfo}>
-                  <div className={styles.blockTitle}>پاراگراف متن (Text)</div>
-                  <div className={styles.blockDesc}>متن توضیحات و لیبل همراه با پشتیبانی چندزبانه</div>
-                </div>
-                <span className={styles.blockAddBtn}>+ افزودن</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Category 3: Industrial Telemetry Widgets */}
-          <div className={styles.blockCategory}>
-            <div className={styles.blockCategoryTitle}>ویجت‌ها و بلاک‌های صنعتی (Industrial Widgets)</div>
-            <div className={styles.blockGrid}>
-              {props.components.map((spec) => (
-                <div
-                  key={`${spec.id}@${spec.version}`}
-                  className={styles.blockCard}
-                  onClick={() => {
-                    props.onAdd(target.id, "component", spec);
-                    setLeftTab("layers");
-                  }}
+              {blockSearch && (
+                <button
+                  type="button"
+                  className={styles.blocksSearchClearBtn}
+                  onClick={() => setBlockSearch("")}
                 >
-                  <div className={styles.blockIconTile}>{nodeIcon("component", spec.key)}</div>
-                  <div className={styles.blockInfo}>
-                    <div className={styles.blockTitle}>{localize(spec.name, "fa")}</div>
-                    <div className={styles.blockDesc}>{spec.key} · نسخه {spec.version}</div>
-                  </div>
-                  <span className={styles.blockAddBtn}>+ افزودن</span>
+                  پاک کردن
+                </button>
+              )}
+            </div>
+
+            {/* Section 1: Standard Objects (Tile Grid) */}
+            {standardItems.length > 0 && (
+              <div className={styles.blockCategory}>
+                <div className={styles.blockCategoryHeader}>
+                  <span className={styles.blockCategoryTitle}>اشیاء و ساختار پایه (Standard Objects)</span>
                 </div>
-              ))}
+                <div className={styles.tileGrid}>
+                  {standardItems.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={styles.tileCard}
+                      onClick={item.onClick}
+                      title={item.desc}
+                    >
+                      <span className={styles.tileIcon}>{item.icon}</span>
+                      <span className={styles.tileLabel}>{item.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Section 2: Library (Category Folders -> Drill-down with Blue Return Tile) */}
+            <div className={styles.blockCategory}>
+              <div className={styles.blockCategoryHeader}>
+                <span className={styles.blockCategoryTitle}>کتابخانه (Library)</span>
+                <span className={styles.blockBreadcrumb}>
+                  {q ? `نتایج جستجو (${filteredComponents.length})` : libraryCategory ? `1 ${activeCategoryLabel}` : `${props.components.length} ویجت`}
+                </span>
+              </div>
+
+              {!q && !libraryCategory ? (
+                <div className={styles.tileGrid}>
+                  {categoryDefs
+                    .filter((cat) => cat.id === "all" || props.components.some((s) => categorizeSpec(s) === cat.id))
+                    .map((cat) => (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        className={styles.tileCard}
+                        onClick={() => setLibraryCategory(cat.id)}
+                        title={`باز کردن دسته ${cat.label}`}
+                      >
+                        <span className={styles.tileIcon}>
+                          {cat.id === "all" ? <AllGridIcon /> : <FolderTileIcon />}
+                        </span>
+                        <span className={styles.tileLabel}>{cat.label}</span>
+                      </button>
+                    ))}
+                </div>
+              ) : (
+                <div className={styles.tileGrid}>
+                  {!q && libraryCategory && (
+                    <button
+                      type="button"
+                      className={`${styles.tileCard} ${styles.tileCardReturn}`}
+                      onClick={() => setLibraryCategory(null)}
+                      title="بازگشت به دسته‌بندی‌ها"
+                    >
+                      <span className={styles.tileIcon}>
+                        <ReturnArrowIcon />
+                      </span>
+                      <span className={styles.tileLabel}>بازگشت</span>
+                    </button>
+                  )}
+                  {filteredComponents.map((spec) => (
+                    <button
+                      key={`${spec.id}@${spec.version}`}
+                      type="button"
+                      className={styles.tileCard}
+                      onClick={() => {
+                        props.onAdd(target.id, "component", spec);
+                        setLeftTab("layers");
+                      }}
+                      title={`${localize(spec.name, "fa")} (${spec.key} · نسخه ${spec.version})`}
+                    >
+                      <span className={styles.tileIcon}>
+                        <ComponentTileSvg componentKey={spec.key} />
+                      </span>
+                      <span className={styles.tileLabel}>{localize(spec.name, "fa")}</span>
+                    </button>
+                  ))}
+                  {filteredComponents.length === 0 && (
+                    <div className={styles.blocksEmptyHint}>کامپوننتی یافت نشد</div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

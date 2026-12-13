@@ -1,0 +1,50 @@
+{
+  "id": "01929f3a-1000-7000-8000-000000000013",
+  "key": "industrial.submit",
+  "schemaVersion": 1,
+  "version": "1.0.0",
+  "category": "control",
+  "name": { "fa": "دکمه ارسال (Submit)", "en": "Submit Button" },
+  "description": {
+    "fa": "دکمه ارسال فرم که مقادیر فیلدهای هم‌فرم (formKey) را جمع‌آوری کرده و به API می‌فرستد.",
+    "en": "Form submit button that collects fields sharing the same formKey and submits via AJAX."
+  },
+  "status": "published",
+  "rendererId": "builtin.submit@1",
+  "properties": [
+    { "key": "label", "label": { "fa": "متن دکمه", "en": "Button Label" }, "type": "string", "maxLength": 80, "group": "content" },
+    { "key": "formKey", "label": { "fa": "شناسه فرم مشترک", "en": "Form Key" }, "type": "string", "maxLength": 80, "group": "mapping" },
+    { "key": "submitUrl", "label": { "fa": "آدرس API ارسال (اختیاری)", "en": "Submit API URL" }, "type": "string", "maxLength": 500, "group": "model" },
+    { "key": "submitMethod", "label": { "fa": "متد HTTP", "en": "HTTP Method" }, "type": "enum", "enum": ["POST", "PUT", "PATCH"], "group": "model" },
+    { "key": "variant", "label": { "fa": "ظاهر دکمه", "en": "Variant" }, "type": "enum", "enum": ["primary", "secondary", "danger"], "group": "style" },
+    { "key": "fullWidth", "label": { "fa": "عرض کامل", "en": "Full Width" }, "type": "boolean", "group": "layout" },
+    { "key": "successMessage", "label": { "fa": "پیام موفقیت", "en": "Success Message" }, "type": "string", "maxLength": 200, "group": "content" }
+  ],
+  "defaults": {
+    "label": "ثبت و ارسال",
+    "formKey": "default",
+    "submitUrl": "",
+    "submitMethod": "POST",
+    "variant": "primary",
+    "fullWidth": false,
+    "successMessage": "درخواست با موفقیت ارسال شد."
+  },
+  "inputs": [],
+  "bindings": [],
+  "style": {
+    "parts": [{ "part": "frame", "allowed": ["width", "padding"] }],
+    "tokens": ["color.brand"],
+    "defaults": {}
+  },
+  "layoutConstraints": {
+    "minWidth": 120,
+    "minHeight": 42,
+    "resizable": true,
+    "allowedParents": ["column", "grid", "stack", "container", "section"],
+    "allowedDocumentTypes": ["page", "dashboard", "template"]
+  },
+  "permissions": { "use": ["component.use"], "edit": ["component.edit"] },
+  "compatibility": { "minPlatformVersion": "0.1.0" },
+  "changelog": "1.0.0: standalone Submit button for form controls."
+}
+
