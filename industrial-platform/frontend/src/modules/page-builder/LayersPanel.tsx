@@ -18,15 +18,20 @@ import {
   ButtonTileIcon,
   ColumnTileIcon,
   ComponentTileSvg,
+  DangerButtonTileIcon,
   FolderTileIcon,
   HeadingTileIcon,
   KpiHeaderTileIcon,
+  ListTileIcon,
+  OutlineButtonTileIcon,
   ReturnArrowIcon,
   RowTileIcon,
   SearchGlassIcon,
   SectionTileIcon,
+  SelectTileIcon,
   StickyHeaderTileIcon,
   TextTileIcon,
+  ToggleSwitchTileIcon,
 } from "./BlockCatalogIcons";
 import styles from "./Editor.module.css";
 
@@ -448,13 +453,120 @@ export function LayersPanel(props: LayersProps) {
             },
           },
           {
-            id: "button",
-            label: "دکمه",
-            desc: "دکمه اکشن با قابلیت اتصال لینک و تغییر رنگ",
+            id: "button-primary",
+            label: "دکمه اصلی",
+            desc: "دکمه اصلی (Primary) با پشتیبانی از لینک و اکشن AJAX",
             icon: <ButtonTileIcon />,
             onClick: () => {
               const node = createButtonNode(collectIds(props.document));
-              props.onAdd(target.id, "text", undefined, node);
+              props.onAdd(target.id, "text", undefined, {
+                ...node,
+                props: { ...(node.props ?? {}), buttonVariant: "primary", text: { fa: "دکمه اصلی", en: "Primary" } },
+              });
+              setLeftTab("layers");
+            },
+          },
+          {
+            id: "button-secondary",
+            label: "دکمه ثانویه",
+            desc: "دکمه ثانویه (Secondary) با پشتیبانی از لینک و اکشن AJAX",
+            icon: <ButtonTileIcon />,
+            onClick: () => {
+              const node = createButtonNode(collectIds(props.document));
+              props.onAdd(target.id, "text", undefined, {
+                ...node,
+                props: { ...(node.props ?? {}), buttonVariant: "secondary", text: { fa: "دکمه ثانویه", en: "Secondary" } },
+              });
+              setLeftTab("layers");
+            },
+          },
+          {
+            id: "button-outline",
+            label: "دکمه خطی",
+            desc: "دکمه با حاشیه شفاف (Outline)",
+            icon: <OutlineButtonTileIcon />,
+            onClick: () => {
+              const node = createButtonNode(collectIds(props.document));
+              props.onAdd(target.id, "text", undefined, {
+                ...node,
+                props: { ...(node.props ?? {}), buttonVariant: "outline", text: { fa: "مشاهده بیشتر", en: "Outline" } },
+              });
+              setLeftTab("layers");
+            },
+          },
+          {
+            id: "button-danger",
+            label: "دکمه هشدار",
+            desc: "دکمه قرمز اضطراری / حذف (Danger)",
+            icon: <DangerButtonTileIcon />,
+            onClick: () => {
+              const node = createButtonNode(collectIds(props.document));
+              props.onAdd(target.id, "text", undefined, {
+                ...node,
+                props: { ...(node.props ?? {}), buttonVariant: "danger", text: { fa: "توقف / هشدار", en: "Danger" } },
+              });
+              setLeftTab("layers");
+            },
+          },
+          {
+            id: "toggle-switch",
+            label: "تاگل / کلید",
+            desc: "کلید دوحالته روشن/خاموش (Toggle Switch)",
+            icon: <ToggleSwitchTileIcon />,
+            onClick: () => {
+              const switchSpec = props.components.find((c) => c.key === "industrial.switch");
+              if (switchSpec) {
+                props.onAdd(target.id, "component", switchSpec);
+              } else {
+                const node = createButtonNode(collectIds(props.document));
+                props.onAdd(target.id, "text", undefined, {
+                  ...node,
+                  props: { ...(node.props ?? {}), buttonVariant: "outline", text: { fa: "تاگل وضعیت", en: "Toggle" } },
+                });
+              }
+              setLeftTab("layers");
+            },
+          },
+          {
+            id: "select-list",
+            label: "لیست کشویی",
+            desc: "منوی انتخاب کشویی (Select / Dropdown)",
+            icon: <SelectTileIcon />,
+            onClick: () => {
+              const selectSpec = props.components.find((c) => c.key === "industrial.select");
+              if (selectSpec) {
+                props.onAdd(target.id, "component", selectSpec);
+              } else {
+                props.onAdd(target.id, "text");
+              }
+              setLeftTab("layers");
+            },
+          },
+          {
+            id: "item-list",
+            label: "لیست آیتم‌ها",
+            desc: "لیست عمودی قابل ویرایش با ۳ آیتم آماده (List)",
+            icon: <ListTileIcon />,
+            onClick: () => {
+              const used = collectIds(props.document);
+              let seq = 1;
+              const nextId = (prefix: string) => {
+                while (used.has(`${prefix}-${seq}`)) seq++;
+                const id = `${prefix}-${seq}`;
+                used.add(id);
+                return id;
+              };
+              const listNode: DocNode = {
+                id: nextId("list"),
+                type: "stack",
+                style: { display: "flex", direction: "column", gap: "8px", padding: "12px" },
+                children: [
+                  { id: nextId("li"), type: "text", props: { text: { fa: "• آیتم اول لیست", en: "• List item 1" } } },
+                  { id: nextId("li"), type: "text", props: { text: { fa: "• آیتم دوم لیست", en: "• List item 2" } } },
+                  { id: nextId("li"), type: "text", props: { text: { fa: "• آیتم سوم لیست", en: "• List item 3" } } },
+                ],
+              };
+              props.onAdd(target.id, "stack", undefined, listNode);
               setLeftTab("layers");
             },
           },

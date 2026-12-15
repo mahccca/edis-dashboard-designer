@@ -9,6 +9,7 @@ import type {
   MenuItemConfig,
   MenuPosition,
   ProjectThemeConfig,
+  ResponsiveVisibility,
   SiteLayoutConfig,
   ThemeTogglePlacement,
 } from "../../shared/site-layout";
@@ -73,6 +74,50 @@ interface Props {
   syncResult: { text: string; error?: boolean } | null;
   onSyncThemeToAllPages: () => void;
   onApplyPreset: (preset: SiteThemePreset) => void;
+}
+
+function ResponsiveVisibilityControl({
+  value,
+  onChange,
+}: {
+  value?: ResponsiveVisibility;
+  onChange: (next: ResponsiveVisibility) => void;
+}) {
+  const v = value ?? {};
+  const toggle = (key: keyof ResponsiveVisibility) => onChange({ ...v, [key]: !v[key] });
+  return (
+    <div style={{ marginTop: 10 }}>
+      <div className={styles.inspectorSectionTitle}>
+        <span>نمایش در دستگاه‌ها (RESPONSIVE VISIBILITY)</span>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6 }}>
+        {(
+          [
+            { key: "hideOnDesktop", label: "دسکتاپ" },
+            { key: "hideOnTablet", label: "تبلت" },
+            { key: "hideOnMobile", label: "موبایل" },
+          ] as const
+        ).map((dev) => {
+          const hidden = Boolean(v[dev.key]);
+          return (
+            <button
+              key={dev.key}
+              type="button"
+              className={`${styles.segmentedChoiceBtn} ${!hidden ? styles.segmentedChoiceBtnActive : ""}`}
+              style={{
+                border: "1px solid var(--dp-edge)",
+                opacity: hidden ? 0.52 : 1,
+              }}
+              onClick={() => toggle(dev.key)}
+              title={hidden ? `در ${dev.label} مخفی است (کلیک برای نمایش)` : `در ${dev.label} نمایش داده می‌شود`}
+            >
+              {hidden ? `مخفی · ${dev.label}` : dev.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
 }
 
 function ColorPickerRow({
@@ -1517,6 +1562,11 @@ export function SiteLayoutInspector({
               </button>
             ))}
           </div>
+
+          <ResponsiveVisibilityControl
+            value={activeKpi.responsive}
+            onChange={(responsive) => onUpdateHeaderKpi(activeKpi.id, { responsive })}
+          />
         </div>
       );
     }
@@ -1996,6 +2046,27 @@ export function SiteLayoutInspector({
         </div>
 
         {rightTab === "detail" ? renderDetailSection() : renderStyleSection()}
+
+        {activeMenuItem && (
+          <ResponsiveVisibilityControl
+            value={activeMenuItem.responsive}
+            onChange={(responsive) => onUpdateMenuItem(activeMenuItem.id, { responsive })}
+          />
+        )}
+
+        {selectedNode.kind === "slot" && selectedNode.slotKey && (
+          <ResponsiveVisibilityControl
+            value={layout.header.sectionVisibility?.[selectedNode.slotKey]}
+            onChange={(vis) =>
+              onUpdateHeader({
+                sectionVisibility: {
+                  ...(layout.header.sectionVisibility ?? {}),
+                  [selectedNode.slotKey!]: vis,
+                },
+              })
+            }
+          />
+        )}
       </div>
 
       <MediaPickerModal

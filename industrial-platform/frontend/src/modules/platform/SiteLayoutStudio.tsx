@@ -85,6 +85,10 @@ export function SiteLayoutStudio({
   const [selectedId, setSelectedId] = useState<string>("site-root");
   const [previewMode, setPreviewMode] = useState<AppearanceMode>(appearanceMode);
   const [viewport, setViewport] = useState<ResponsiveViewport>("desktop");
+
+  useEffect(() => {
+    setPreviewMode(appearanceMode);
+  }, [appearanceMode]);
   const [previewPath, setPreviewPath] = useState<string>("/");
   const [pages, setPages] = useState<PageSummary[]>([]);
   const [toastMsg, setToastMsg] = useState<{ text: string; tone?: "success" | "info" } | null>(null);

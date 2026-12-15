@@ -295,7 +295,7 @@ export function StudioApp() {
       )}
 
       {view.name === "editor" && (
-        <Editor project={view.project} page={view.page} onBack={() => updateView({ name: "pages", project: view.project })} />
+        <Editor project={view.project} page={view.page} studioMode={mode} onBack={() => updateView({ name: "pages", project: view.project })} />
       )}
 
       {showCredentialsModal && (

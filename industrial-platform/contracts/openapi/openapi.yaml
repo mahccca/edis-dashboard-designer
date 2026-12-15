@@ -2042,6 +2042,48 @@ paths:
         '204':
           description: Deleted.
 
+  # ----------------------------------------------------- project-members
+  /projects/{projectId}/members:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [projects]
+      operationId: listProjectMembers
+      x-permission: project.manage_members
+      responses:
+        '200':
+          description: Project members and available users.
+    post:
+      tags: [projects]
+      operationId: upsertProjectMember
+      x-permission: project.manage_members
+      responses:
+        '200':
+          description: Added or updated member.
+
+  /projects/{projectId}/members/add-admins:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    post:
+      tags: [projects]
+      operationId: addAllAdminsToProject
+      x-permission: project.manage_members
+      responses:
+        '200':
+          description: Added all platform admins to project.
+
+  /projects/{projectId}/members/{userId}:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - { name: userId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
+    delete:
+      tags: [projects]
+      operationId: removeProjectMember
+      x-permission: project.manage_members
+      responses:
+        '204':
+          description: Member removed.
+
 components:
   securitySchemes:
     sessionCookie:

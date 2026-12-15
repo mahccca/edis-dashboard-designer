@@ -4,7 +4,10 @@
   "schemaVersion": 1,
   "version": "1.0.0",
   "category": "control",
-  "name": { "fa": "فیلد ورودی (Input)", "en": "Text Input" },
+  "name": {
+    "fa": "فیلد ورودی (Input)",
+    "en": "Text Input"
+  },
   "description": {
     "fa": "فیلد ورودی تک‌خطی با پشتیبانی از متن، عدد، ایمیل و تاریخ.",
     "en": "Single-line input field supporting text, number, email, and date."
@@ -12,13 +15,81 @@
   "status": "published",
   "rendererId": "builtin.input@1",
   "properties": [
-    { "key": "label", "label": { "fa": "برچسب فیلد", "en": "Label" }, "type": "string", "maxLength": 120, "group": "content" },
-    { "key": "placeholder", "label": { "fa": "متن راهنما (Placeholder)", "en": "Placeholder" }, "type": "string", "maxLength": 160, "group": "content" },
-    { "key": "inputType", "label": { "fa": "نوع ورودی", "en": "Input Type" }, "type": "enum", "enum": ["text", "number", "email", "date", "tel"], "group": "model" },
-    { "key": "fieldName", "label": { "fa": "نام فیلد در API", "en": "Field Name" }, "type": "string", "maxLength": 80, "group": "mapping" },
-    { "key": "formKey", "label": { "fa": "شناسه فرم مشترک", "en": "Form Key" }, "type": "string", "maxLength": 80, "group": "mapping" },
-    { "key": "defaultValue", "label": { "fa": "مقدار پیش‌فرض", "en": "Default Value" }, "type": "string", "maxLength": 200, "group": "content" },
-    { "key": "required", "label": { "fa": "الزامی", "en": "Required" }, "type": "boolean", "group": "model" }
+    {
+      "key": "label",
+      "label": {
+        "fa": "برچسب فیلد",
+        "en": "Label"
+      },
+      "type": "string",
+      "maxLength": 120,
+      "group": "content"
+    },
+    {
+      "key": "placeholder",
+      "label": {
+        "fa": "متن راهنما (Placeholder)",
+        "en": "Placeholder"
+      },
+      "type": "string",
+      "maxLength": 160,
+      "group": "content"
+    },
+    {
+      "key": "inputType",
+      "label": {
+        "fa": "نوع ورودی",
+        "en": "Input Type"
+      },
+      "type": "enum",
+      "enum": [
+        "text",
+        "number",
+        "email",
+        "date",
+        "tel"
+      ],
+      "group": "model"
+    },
+    {
+      "key": "fieldName",
+      "label": {
+        "fa": "نام فیلد در API",
+        "en": "Field Name"
+      },
+      "type": "string",
+      "maxLength": 80,
+      "group": "mapping"
+    },
+    {
+      "key": "formKey",
+      "label": {
+        "fa": "شناسه فرم مشترک",
+        "en": "Form Key"
+      },
+      "type": "string",
+      "maxLength": 80,
+      "group": "mapping"
+    },
+    {
+      "key": "defaultValue",
+      "label": {
+        "fa": "مقدار پیش‌فرض",
+        "en": "Default Value"
+      },
+      "type": "string",
+      "maxLength": 200,
+      "group": "content"
+    },
+    {
+      "key": "required",
+      "label": {
+        "fa": "الزامی",
+        "en": "Required"
+      },
+      "type": "boolean",
+      "group": "model"
+    }
   ],
   "defaults": {
     "label": "فیلد ورودی",
@@ -32,19 +103,51 @@
   "inputs": [],
   "bindings": [],
   "style": {
-    "parts": [{ "part": "frame", "allowed": ["background", "borderRadius", "padding", "width"] }],
-    "tokens": ["color.surface.base", "color.text.primary", "color.border.subtle"],
+    "parts": [
+      {
+        "part": "frame",
+        "allowed": [
+          "background",
+          "borderRadius",
+          "padding",
+          "width"
+        ]
+      }
+    ],
+    "tokens": [
+      "color.surface.base",
+      "color.text.primary",
+      "color.border.subtle"
+    ],
     "defaults": {}
   },
   "layoutConstraints": {
     "minWidth": 160,
     "minHeight": 56,
     "resizable": true,
-    "allowedParents": ["column", "grid", "stack", "container", "section"],
-    "allowedDocumentTypes": ["page", "dashboard", "template"]
+    "allowedParents": [
+      "column",
+      "grid",
+      "stack",
+      "container",
+      "section"
+    ],
+    "allowedDocumentTypes": [
+      "page",
+      "dashboard",
+      "template"
+    ]
   },
-  "permissions": { "use": ["component.use"], "edit": ["component.edit"] },
-  "compatibility": { "minPlatformVersion": "0.1.0" },
+  "permissions": {
+    "use": [
+      "component.use"
+    ],
+    "edit": [
+      "component.edit"
+    ]
+  },
+  "compatibility": {
+    "minPlatformVersion": "0.1.0"
+  },
   "changelog": "1.0.0: standalone Input control."
 }
-

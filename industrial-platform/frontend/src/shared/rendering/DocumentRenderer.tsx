@@ -188,18 +188,34 @@ function ActionButtonOrLink({
   if (!ctx.selection && hasAjaxAction && action && store) {
     const handleActionClick = (e: MouseEvent<HTMLButtonElement>) => {
       e.preventDefault();
-      if (action.type === "swapComponent" && action.component?.definitionId) {
+      if (action.type === "swapComponent" && (action.swapKind === "button" || action.component?.definitionId)) {
         const targetId = action.targetNodeId === "self" || !action.targetNodeId ? node.id : action.targetNodeId;
         store.swap(targetId, {
+          swapKind: action.swapKind,
           component: action.component,
+          props: action.props,
+          bindings: action.bindings,
           title: action.title,
+          buttonText: action.buttonText,
+          buttonVariant: action.buttonVariant,
+          nestedAction: action.nestedAction,
+          nestedButtonLabel: action.nestedButtonLabel,
+          nestedButtonVariant: action.nestedButtonVariant,
           keepAlive: action.keepAlive,
           showBackButton: action.showBackButton,
         });
       } else if (action.type === "toggleVisibility" && action.targetNodeId) {
         store.toggleVisibility(action.targetNodeId);
       } else if (action.type === "openModal" && action.component?.definitionId) {
-        store.openModal({ component: action.component, title: action.title });
+        store.openModal({
+          component: action.component,
+          props: action.props,
+          bindings: action.bindings,
+          title: action.title,
+          nestedAction: action.nestedAction,
+          nestedButtonLabel: action.nestedButtonLabel,
+          nestedButtonVariant: action.nestedButtonVariant,
+        });
       }
     };
     return (
@@ -282,9 +298,7 @@ function DynamicSlot({
     );
   }
 
-  const activeKey = slot.swapped
-    ? `${slot.swapped.component.definitionId}@${slot.swapped.component.version}`
-    : null;
+  const activeKey = slot.swapped ? slot.swapped.key : null;
 
   return (
     <div className={`${styles.dynamicSlot} ${respClasses}`} data-slot-id={node.id}>
@@ -294,17 +308,52 @@ function DynamicSlot({
 
       {slot.mountedSwaps.map((entry) => {
         const isCurrent = entry.key === activeKey;
+        const headerTitle =
+          entry.title ||
+          (entry.swapKind === "button" ? entry.buttonText : entry.component?.definitionKey) ||
+          "نمای پویا";
+
+        const renderNestedTrigger = (labelText: string, variant: string | undefined, nested: ButtonActionConfig) => {
+          const btnVariantClass = styles[`btn_${variant ?? "primary"}`] ?? styles.btn_primary;
+          const nestedNode: DocNode = {
+            id: node.id,
+            type: "text",
+            props: {
+              asButton: true,
+              buttonVariant: variant ?? "primary",
+              text: { fa: labelText, en: labelText },
+              action: nested,
+            },
+          };
+          return (
+            <ActionButtonOrLink
+              node={nestedNode}
+              ctx={ctx}
+              txt={labelText}
+              elementClass={`${styles.buttonElement} ${btnVariantClass}`}
+              style={{}}
+              fallbackTag="span"
+            />
+          );
+        };
+
+        const syntheticProps: Record<string, unknown> = {
+          ...(entry.props ?? {}),
+          ...(entry.title ? { title: { fa: entry.title, en: entry.title } } : {}),
+        };
         const syntheticNode: DocNode = {
           id: `${node.id}__swap__${entry.key}`,
           type: "component",
           component: entry.component,
-          props: entry.title ? { title: { fa: entry.title, en: entry.title } } : undefined,
+          props: Object.keys(syntheticProps).length > 0 ? syntheticProps : undefined,
+          bindings: entry.bindings,
         };
+
         return (
           <div key={entry.key} style={{ display: isCurrent ? undefined : "none" }}>
-            {isCurrent && slot.swapped?.showBackButton && store && (
+            {isCurrent && entry.showBackButton && store && (
               <div className={styles.slotHeaderBar}>
-                <span className={styles.slotHeaderTitle}>{entry.title || entry.component.definitionKey}</span>
+                <span className={styles.slotHeaderTitle}>{headerTitle}</span>
                 <button
                   type="button"
                   className={styles.slotBackBtn}
@@ -314,7 +363,31 @@ function DynamicSlot({
                 </button>
               </div>
             )}
-            {renderComponent(syntheticNode, ctx)}
+
+            {entry.swapKind === "button" ? (
+              <div style={{ padding: "8px 0" }}>
+                {entry.nestedAction
+                  ? renderNestedTrigger(entry.buttonText || "ادامه", entry.buttonVariant, entry.nestedAction)
+                  : (
+                    <span className={`${styles.buttonElement} ${styles[`btn_${entry.buttonVariant ?? "primary"}`] ?? styles.btn_primary}`}>
+                      {entry.buttonText || "دکمه"}
+                    </span>
+                  )}
+              </div>
+            ) : (
+              <>
+                {entry.component && renderComponent(syntheticNode, ctx)}
+                {entry.nestedAction && (
+                  <div style={{ marginTop: 10 }}>
+                    {renderNestedTrigger(
+                      entry.nestedButtonLabel || "مرحله بعدی",
+                      entry.nestedButtonVariant,
+                      entry.nestedAction,
+                    )}
+                  </div>
+                )}
+              </>
+            )}
           </div>
         );
       })}
@@ -337,11 +410,16 @@ function SlotModalHost({ ctx }: { ctx: RenderContext }) {
 
   if (!modal || !store) return null;
 
+  const syntheticProps: Record<string, unknown> = {
+    ...(modal.props ?? {}),
+    ...(modal.title ? { title: { fa: modal.title, en: modal.title } } : {}),
+  };
   const syntheticNode: DocNode = {
     id: `modal__${modal.component.definitionId}@${modal.component.version}`,
     type: "component",
     component: modal.component,
-    props: modal.title ? { title: { fa: modal.title, en: modal.title } } : undefined,
+    props: Object.keys(syntheticProps).length > 0 ? syntheticProps : undefined,
+    bindings: modal.bindings,
   };
 
   return (

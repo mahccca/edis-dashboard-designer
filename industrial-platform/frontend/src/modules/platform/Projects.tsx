@@ -4,9 +4,11 @@ import type { Project } from "../../shared/api/types";
 import { getProjectDataMode } from "../../shared/site-layout";
 import ui from "../../shared/ui/controls.module.css";
 import { EnterIcon } from "../../shared/ui/EnterIcon";
+import { ProjectMembersModal } from "./ProjectMembersModal";
 
 export function Projects({ canCreate, onOpen }: { canCreate: boolean; onOpen: (p: Project) => void }) {
   const [projects, setProjects] = useState<Project[] | null>(null);
+  const [membersProject, setMembersProject] = useState<Project | null>(null);
   const [slug, setSlug] = useState("");
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -78,10 +80,23 @@ export function Projects({ canCreate, onOpen }: { canCreate: boolean; onOpen: (p
                     {pMode === "test" ? "🧪 داده‌های تستی" : pMode === "live" ? "🟢 داده‌های واقعی" : "⚡ داده‌ها: خودکار"}
                   </span>
                 </span>
-                <button className={`${ui.button} ${ui.iconButton}`} onClick={() => onOpen(p)}
-                        title="ورود به پروژه" aria-label={`ورود به پروژهٔ ${p.name}`}>
-                  <EnterIcon />
-                </button>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                  {p.myRole === "owner" && (
+                    <button
+                      type="button"
+                      className={ui.button}
+                      style={{ fontSize: "0.78rem", padding: "5px 10px" }}
+                      onClick={() => setMembersProject(p)}
+                      title="مدیریت اعضا و سطوح دسترسی این پروژه (فقط مالک)"
+                    >
+                      اعضا و دسترسی‌ها
+                    </button>
+                  )}
+                  <button className={`${ui.button} ${ui.iconButton}`} onClick={() => onOpen(p)}
+                          title="ورود به پروژه" aria-label={`ورود به پروژهٔ ${p.name}`}>
+                    <EnterIcon />
+                  </button>
+                </span>
               </li>
             );
           })}
@@ -96,6 +111,12 @@ export function Projects({ canCreate, onOpen }: { canCreate: boolean; onOpen: (p
           {error && <div className={ui.alert}>{error}</div>}
           <button className={`${ui.button} ${ui.primary}`}>ساخت</button>
         </form>
+      )}
+      {membersProject && (
+        <ProjectMembersModal
+          project={membersProject}
+          onClose={() => setMembersProject(null)}
+        />
       )}
     </div>
   );

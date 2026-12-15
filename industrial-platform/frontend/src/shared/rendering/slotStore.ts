@@ -1,4 +1,5 @@
 import { createContext, useContext, useSyncExternalStore } from "react";
+import type { BindingRef } from "../api/types";
 
 export interface SwapComponentRef {
   definitionId: string;
@@ -6,49 +7,86 @@ export interface SwapComponentRef {
   version: string;
 }
 
+export type ButtonVariantType = "primary" | "secondary" | "outline" | "danger";
+
+export interface SwapActionPayload {
+  type: "swapComponent";
+  targetNodeId: string; // node ID on current page, or "self"
+  swapKind?: "component" | "button";
+  component?: SwapComponentRef;
+  props?: Record<string, unknown>;
+  /** Live API / telemetry data bindings for the swapped component's inputs (e.g. gauge value, kpi value, chart series). */
+  bindings?: Record<string, BindingRef>;
+  title?: string;
+  buttonText?: string;
+  buttonVariant?: ButtonVariantType;
+  /** Optional nested action (either on the swapped button itself, or as an action button inside a swapped component). */
+  nestedAction?: ButtonActionConfig;
+  nestedButtonLabel?: string;
+  nestedButtonVariant?: ButtonVariantType;
+  keepAlive?: boolean;
+  showBackButton?: boolean;
+}
+
+export interface OpenModalActionPayload {
+  type: "openModal";
+  component: SwapComponentRef;
+  props?: Record<string, unknown>;
+  bindings?: Record<string, BindingRef>;
+  title?: string;
+  nestedAction?: ButtonActionConfig;
+  nestedButtonLabel?: string;
+  nestedButtonVariant?: ButtonVariantType;
+}
+
 export type ButtonActionConfig =
   | { type: "navigate" }
-  | {
-      type: "swapComponent";
-      targetNodeId: string; // node ID on current page, or "self"
-      component: SwapComponentRef;
-      title?: string;
-      keepAlive?: boolean;
-      showBackButton?: boolean;
-    }
+  | SwapActionPayload
   | {
       type: "toggleVisibility";
       targetNodeId: string;
     }
-  | {
-      type: "openModal";
-      component: SwapComponentRef;
-      title?: string;
-    };
+  | OpenModalActionPayload;
+
+export interface ActiveSwapEntry {
+  key: string;
+  swapKind: "component" | "button";
+  component?: SwapComponentRef;
+  props?: Record<string, unknown>;
+  bindings?: Record<string, BindingRef>;
+  title?: string;
+  buttonText?: string;
+  buttonVariant?: ButtonVariantType;
+  nestedAction?: ButtonActionConfig;
+  nestedButtonLabel?: string;
+  nestedButtonVariant?: ButtonVariantType;
+  keepAlive: boolean;
+  showBackButton: boolean;
+}
 
 export interface SlotNodeState {
-  swapped: {
-    component: SwapComponentRef;
-    title?: string;
-    keepAlive: boolean;
-    showBackButton: boolean;
-  } | null;
-  /** Keep-Alive cache of previously swapped components so their state survives toggling back and forth. */
-  mountedSwaps: Array<{
-    key: string;
-    component: SwapComponentRef;
-    title?: string;
-  }>;
+  /** Active top-of-stack swapped view (null when showing original content). */
+  swapped: ActiveSwapEntry | null;
+  /** Stack of nested swaps so clicking Back steps back one level at a time. */
+  stack: ActiveSwapEntry[];
+  /** Keep-Alive cache of mounted swap views so their local state survives Back/Forward. */
+  mountedSwaps: ActiveSwapEntry[];
   hiddenByAction: boolean;
 }
 
 export interface SlotModalState {
   component: SwapComponentRef;
+  props?: Record<string, unknown>;
+  bindings?: Record<string, BindingRef>;
   title?: string;
+  nestedAction?: ButtonActionConfig;
+  nestedButtonLabel?: string;
+  nestedButtonVariant?: ButtonVariantType;
 }
 
 const DEFAULT_SLOT_STATE: SlotNodeState = {
   swapped: null,
+  stack: [],
   mountedSwaps: [],
   hiddenByAction: false,
 };
@@ -62,17 +100,20 @@ export interface SlotStore {
   subscribeModal(listener: Listener): () => void;
   swap(
     nodeId: string,
-    payload: {
-      component: SwapComponentRef;
-      title?: string;
-      keepAlive?: boolean;
-      showBackButton?: boolean;
-    },
+    payload: Omit<SwapActionPayload, "type" | "targetNodeId">,
   ): void;
   restore(nodeId: string): void;
   toggleVisibility(nodeId: string): void;
   openModal(modal: SlotModalState): void;
   closeModal(): void;
+}
+
+function makeSwapKey(payload: Omit<SwapActionPayload, "type" | "targetNodeId">, depth: number): string {
+  if (payload.swapKind === "button") {
+    return `btn::${depth}::${payload.buttonText ?? "button"}`;
+  }
+  const c = payload.component;
+  return `comp::${c?.definitionId ?? "none"}@${c?.version ?? "0"}::${payload.title ?? ""}::${depth}`;
 }
 
 export function createSlotStore(): SlotStore {
@@ -118,33 +159,52 @@ export function createSlotStore(): SlotStore {
       const cur = slots.get(nodeId) ?? DEFAULT_SLOT_STATE;
       const keepAlive = payload.keepAlive !== false;
       const showBackButton = payload.showBackButton !== false;
-      const swapKey = `${payload.component.definitionId}@${payload.component.version}`;
+      const swapKind = payload.swapKind === "button" ? "button" : "component";
+      const swapKey = makeSwapKey(payload, cur.stack.length + 1);
+
+      const entry: ActiveSwapEntry = {
+        key: swapKey,
+        swapKind,
+        component: payload.component,
+        props: payload.props,
+        bindings: payload.bindings,
+        title: payload.title,
+        buttonText: payload.buttonText,
+        buttonVariant: payload.buttonVariant,
+        nestedAction: payload.nestedAction,
+        nestedButtonLabel: payload.nestedButtonLabel,
+        nestedButtonVariant: payload.nestedButtonVariant,
+        keepAlive,
+        showBackButton,
+      };
+
+      const nextStack = [...cur.stack, entry];
       const mountedSwaps = keepAlive
         ? cur.mountedSwaps.some((m) => m.key === swapKey)
-          ? cur.mountedSwaps
-          : [...cur.mountedSwaps, { key: swapKey, component: payload.component, title: payload.title }]
-        : [{ key: swapKey, component: payload.component, title: payload.title }];
+          ? cur.mountedSwaps.map((m) => (m.key === swapKey ? entry : m))
+          : [...cur.mountedSwaps, entry]
+        : [entry];
 
       slots.set(nodeId, {
         ...cur,
         hiddenByAction: false,
-        swapped: {
-          component: payload.component,
-          title: payload.title,
-          keepAlive,
-          showBackButton,
-        },
+        swapped: entry,
+        stack: nextStack,
         mountedSwaps,
       });
       emitSlot(nodeId);
     },
     restore(nodeId) {
       const cur = slots.get(nodeId);
-      if (!cur || !cur.swapped) return;
+      if (!cur || cur.stack.length === 0) return;
+      const nextStack = cur.stack.slice(0, -1);
+      const nextTop = nextStack.length > 0 ? nextStack[nextStack.length - 1]! : null;
+      const keepAlive = cur.swapped?.keepAlive !== false;
       slots.set(nodeId, {
         ...cur,
-        swapped: null,
-        mountedSwaps: cur.swapped.keepAlive ? cur.mountedSwaps : [],
+        swapped: nextTop,
+        stack: nextStack,
+        mountedSwaps: keepAlive ? cur.mountedSwaps : nextTop ? [nextTop] : [],
       });
       emitSlot(nodeId);
     },

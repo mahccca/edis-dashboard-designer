@@ -11,6 +11,7 @@ import type { EditorCatalog } from "./useEditorData";
 import type { AppearanceMode } from "../../shared/style-engine/parts";
 import { resolveLinkHref } from "../../shared/rendering/DocumentRenderer";
 import type { ButtonActionConfig } from "../../shared/rendering/slotStore";
+import { AjaxActionEditor } from "./AjaxActionEditor";
 
 type Patch = (n: DocNode) => DocNode;
 
@@ -428,184 +429,17 @@ export function Inspector({
                   <span className={ui.label}>متن {node.props?.asButton ? "دکمه" : node.type}</span>
                   <LocalizedInput value={node.props?.text} onChange={(v) => onPatch(setProp("text", v))} />
 
-                  {/* Click Action Mode (Navigate vs AJAX Swap / Toggle / Modal) */}
-                  {(() => {
-                    const action = (node.props?.action as ButtonActionConfig | undefined) ?? { type: "navigate" };
-                    const actionType = action.type ?? "navigate";
-                    const setAction = (next: ButtonActionConfig | undefined) => onPatch(setProp("action", next));
-                    const selectableTargets = allNodes.filter((n) => n.type !== "root");
-                    const defaultComp = catalog.components[0];
-
-                    return (
-                      <div className={ui.field} style={{ marginTop: 10 }}>
-                        <span className={ui.label}>نوع عملکرد کلیک (Action)</span>
-                        <select
-                          className={ui.select}
-                          value={actionType}
-                          onChange={(e) => {
-                            const nextType = e.target.value as ButtonActionConfig["type"];
-                            if (nextType === "navigate") {
-                              setAction(undefined);
-                            } else if (nextType === "swapComponent") {
-                              setAction({
-                                type: "swapComponent",
-                                targetNodeId: "self",
-                                component: defaultComp
-                                  ? { definitionId: defaultComp.id, definitionKey: defaultComp.key, version: defaultComp.version }
-                                  : { definitionId: "", definitionKey: "", version: "" },
-                                keepAlive: true,
-                                showBackButton: true,
-                              });
-                            } else if (nextType === "toggleVisibility") {
-                              setAction({
-                                type: "toggleVisibility",
-                                targetNodeId: selectableTargets[0]?.id ?? "",
-                              });
-                            } else if (nextType === "openModal") {
-                              setAction({
-                                type: "openModal",
-                                component: defaultComp
-                                  ? { definitionId: defaultComp.id, definitionKey: defaultComp.key, version: defaultComp.version }
-                                  : { definitionId: "", definitionKey: "", version: "" },
-                              });
-                            }
-                          }}
-                        >
-                          <option value="navigate">انتقال به صفحه / لینک (Navigate)</option>
-                          <option value="swapComponent">⚡ جایگزینی کامپوننت درجا — AJAX (Swap)</option>
-                          <option value="toggleVisibility">👁 نمایش / مخفی کردن المان (Toggle)</option>
-                          <option value="openModal">🪟 باز کردن کامپوننت در پاپ‌آپ (Modal)</option>
-                        </select>
-
-                        {action.type === "swapComponent" && (
-                          <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 8, padding: 10, borderRadius: 8, border: "1px solid var(--ui-accent-border, rgba(56,189,248,0.35))", background: "var(--ui-accent-soft, rgba(56,189,248,0.06))" }}>
-                            <label className={ui.field}>
-                              <span className={ui.label}>ناحیه / المان هدف (Target Slot)</span>
-                              <select
-                                className={ui.select}
-                                value={action.targetNodeId || "self"}
-                                onChange={(e) => setAction({ ...action, targetNodeId: e.target.value })}
-                              >
-                                <option value="self">خود همین دکمه / المان (Self)</option>
-                                {selectableTargets.map((t) => (
-                                  <option key={t.id} value={t.id}>
-                                    {t.type} — {t.id}
-                                  </option>
-                                ))}
-                              </select>
-                            </label>
-
-                            <label className={ui.field}>
-                              <span className={ui.label}>کامپوننت جایگزین</span>
-                              <select
-                                className={ui.select}
-                                value={`${action.component.definitionId}@${action.component.version}`}
-                                onChange={(e) => {
-                                  const picked = catalog.components.find((c) => `${c.id}@${c.version}` === e.target.value);
-                                  if (picked) {
-                                    setAction({
-                                      ...action,
-                                      component: { definitionId: picked.id, definitionKey: picked.key, version: picked.version },
-                                    });
-                                  }
-                                }}
-                              >
-                                {catalog.components.map((c) => (
-                                  <option key={`${c.id}@${c.version}`} value={`${c.id}@${c.version}`}>
-                                    {localize(c.name, "fa")} ({c.key})
-                                  </option>
-                                ))}
-                              </select>
-                            </label>
-
-                            <label className={ui.field}>
-                              <span className={ui.label}>عنوان اختیاری نمای جدید</span>
-                              <input
-                                className={ui.input}
-                                placeholder="مثلاً جزئیات پمپ ۱"
-                                value={action.title ?? ""}
-                                onChange={(e) => setAction({ ...action, title: e.target.value || undefined })}
-                              />
-                            </label>
-
-                            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.78rem", cursor: "pointer" }}>
-                              <input
-                                type="checkbox"
-                                checked={action.keepAlive !== false}
-                                onChange={(e) => setAction({ ...action, keepAlive: e.target.checked })}
-                              />
-                              <span>حفظ وضعیت (State) المان قبلی (Keep-Alive)</span>
-                            </label>
-
-                            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.78rem", cursor: "pointer" }}>
-                              <input
-                                type="checkbox"
-                                checked={action.showBackButton !== false}
-                                onChange={(e) => setAction({ ...action, showBackButton: e.target.checked })}
-                              />
-                              <span>نمایش دکمه «بازگشت» در بالای کامپوننت جدید</span>
-                            </label>
-                          </div>
-                        )}
-
-                        {action.type === "toggleVisibility" && (
-                          <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 8, padding: 10, borderRadius: 8, border: "1px solid var(--ui-accent-border, rgba(56,189,248,0.35))", background: "var(--ui-accent-soft, rgba(56,189,248,0.06))" }}>
-                            <label className={ui.field}>
-                              <span className={ui.label}>المان هدف برای نمایش / مخفی‌سازی</span>
-                              <select
-                                className={ui.select}
-                                value={action.targetNodeId}
-                                onChange={(e) => setAction({ ...action, targetNodeId: e.target.value })}
-                              >
-                                <option value="">-- انتخاب المان --</option>
-                                {selectableTargets.map((t) => (
-                                  <option key={t.id} value={t.id}>
-                                    {t.type} — {t.id}
-                                  </option>
-                                ))}
-                              </select>
-                            </label>
-                          </div>
-                        )}
-
-                        {action.type === "openModal" && (
-                          <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 8, padding: 10, borderRadius: 8, border: "1px solid var(--ui-accent-border, rgba(56,189,248,0.35))", background: "var(--ui-accent-soft, rgba(56,189,248,0.06))" }}>
-                            <label className={ui.field}>
-                              <span className={ui.label}>کامپوننت داخل پاپ‌آپ</span>
-                              <select
-                                className={ui.select}
-                                value={`${action.component.definitionId}@${action.component.version}`}
-                                onChange={(e) => {
-                                  const picked = catalog.components.find((c) => `${c.id}@${c.version}` === e.target.value);
-                                  if (picked) {
-                                    setAction({
-                                      ...action,
-                                      component: { definitionId: picked.id, definitionKey: picked.key, version: picked.version },
-                                    });
-                                  }
-                                }}
-                              >
-                                {catalog.components.map((c) => (
-                                  <option key={`${c.id}@${c.version}`} value={`${c.id}@${c.version}`}>
-                                    {localize(c.name, "fa")} ({c.key})
-                                  </option>
-                                ))}
-                              </select>
-                            </label>
-                            <label className={ui.field}>
-                              <span className={ui.label}>عنوان پنجره پاپ‌آپ</span>
-                              <input
-                                className={ui.input}
-                                placeholder="مثلاً جزئیات تله‌متری"
-                                value={action.title ?? ""}
-                                onChange={(e) => setAction({ ...action, title: e.target.value || undefined })}
-                              />
-                            </label>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })()}
+                  {/* Click Action Mode (Navigate vs Recursive AJAX Swap / Toggle / Modal) */}
+                  <AjaxActionEditor
+                    action={(node.props?.action as ButtonActionConfig | undefined) ?? { type: "navigate" }}
+                    onChange={(next) => onPatch(setProp("action", next))}
+                    components={catalog.components}
+                    allNodes={allNodes}
+                    projectId={projectId}
+                    catalog={catalog}
+                    values={values}
+                    onBindingCreated={onBindingCreated}
+                  />
 
                   {(!node.props?.action || (node.props.action as ButtonActionConfig).type === "navigate") && (
                   <>

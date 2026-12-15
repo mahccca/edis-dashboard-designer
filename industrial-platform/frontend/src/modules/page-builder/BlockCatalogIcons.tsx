@@ -99,6 +99,57 @@ export function ButtonTileIcon({ size = 22, strokeWidth = 1.7, className }: Icon
   );
 }
 
+export function OutlineButtonTileIcon({ size = 22, strokeWidth = 1.7, className }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <rect x="3" y="7" width="18" height="10" rx="4" strokeDasharray="3 2" />
+      <line x1="8" y1="12" x2="16" y2="12" />
+    </svg>
+  );
+}
+
+export function DangerButtonTileIcon({ size = 22, strokeWidth = 1.7, className }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <rect x="3" y="7" width="18" height="10" rx="4" />
+      <line x1="12" y1="9.5" x2="12" y2="12.5" />
+      <line x1="12" y1="14.5" x2="12.01" y2="14.5" />
+    </svg>
+  );
+}
+
+export function ToggleSwitchTileIcon({ size = 22, strokeWidth = 1.7, className }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <rect x="2" y="7" width="20" height="10" rx="5" />
+      <circle cx="16" cy="12" r="3" />
+    </svg>
+  );
+}
+
+export function ListTileIcon({ size = 22, strokeWidth = 1.7, className }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <line x1="8" y1="6" x2="21" y2="6" />
+      <line x1="8" y1="12" x2="21" y2="12" />
+      <line x1="8" y1="18" x2="21" y2="18" />
+      <circle cx="4" cy="6" r="1" />
+      <circle cx="4" cy="12" r="1" />
+      <circle cx="4" cy="18" r="1" />
+    </svg>
+  );
+}
+
+export function SelectTileIcon({ size = 22, strokeWidth = 1.7, className }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <rect x="3" y="6" width="18" height="12" rx="2" />
+      <polyline points="15 11 17 13 19 11" />
+      <line x1="7" y1="12" x2="12" y2="12" />
+    </svg>
+  );
+}
+
 export function HeadingTileIcon({ size = 22, strokeWidth = 1.7, className }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">

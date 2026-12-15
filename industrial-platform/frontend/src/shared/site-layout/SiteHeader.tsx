@@ -7,8 +7,27 @@ import type { AppearanceMode } from "../style-engine/parts";
 import { ThemeToggle } from "../ui/ThemeToggle";
 import { formatKpiValue, useHeaderKpiPoller } from "./kpi-api";
 import { projectThemeToCssVars } from "./storage";
-import type { HeaderConfig, HeaderSectionId, MenuItemConfig, ProjectDataMode, ProjectThemeConfig, SiteHeaderCanvasDrag } from "./types";
+import type {
+  HeaderConfig,
+  HeaderSectionId,
+  MenuItemConfig,
+  ProjectDataMode,
+  ProjectThemeConfig,
+  ResponsiveVisibility,
+  SiteHeaderCanvasDrag,
+} from "./types";
 import styles from "./SiteHeader.module.css";
+
+function visibilityClass(vis?: ResponsiveVisibility): string {
+  if (!vis) return "";
+  return [
+    vis.hideOnDesktop ? styles.hideOnDesktop : "",
+    vis.hideOnTablet ? styles.hideOnTablet : "",
+    vis.hideOnMobile ? styles.hideOnMobile : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
 
 interface Props {
   config: HeaderConfig;
@@ -160,7 +179,7 @@ export function SiteHeader({
           rel={item.target === "_blank" ? "noopener noreferrer" : undefined}
           className={`${styles.menuButton} ${
             item.buttonVariant === "secondary" ? styles.btnSecondary : styles.btnPrimary
-          } ${itemLayoutClass} ${dragClassNames}`}
+          } ${itemLayoutClass} ${dragClassNames} ${visibilityClass(item.responsive)}`}
           onClick={(e) => {
             if (isItemDraggable && canvasDrag?.onSelect) {
               e.preventDefault();
@@ -186,7 +205,7 @@ export function SiteHeader({
         rel={item.target === "_blank" ? "noopener noreferrer" : undefined}
         className={`${inDrawer ? styles.drawerItem : styles.menuItem} ${
           active ? styles.menuItemActive : ""
-        } ${itemLayoutClass} ${dragClassNames}`}
+        } ${itemLayoutClass} ${dragClassNames} ${visibilityClass(item.responsive)}`}
         onClick={(e) => {
           if (isItemDraggable && canvasDrag?.onSelect) {
             e.preventDefault();
@@ -265,7 +284,7 @@ export function SiteHeader({
                 isKpiSelected ? styles.slotSelected : ""
               } ${isKpiDragging ? styles.kpiChipDragging : ""} ${
                 kpiDropPlacement === "before" ? styles.kpiChipDropBefore : ""
-              } ${kpiDropPlacement === "after" ? styles.kpiChipDropAfter : ""}`}
+              } ${kpiDropPlacement === "after" ? styles.kpiChipDropAfter : ""} ${visibilityClass(kpi.responsive)}`}
               draggable={isKpiDraggable}
               title={`${localize(kpi.label, "fa")}: ${displayVal} ${displayUnit ?? ""}${
                 isLive ? " (بروزرسانی زنده)" : ""
@@ -413,12 +432,27 @@ export function SiteHeader({
         : styles.menuGapMd;
 
     return (
-      <nav className={`${styles.menuNav} ${gapClass}`} aria-label="منوی اصلی">
-        {(config.menu.items ?? []).map((item) => renderMenuItem(item))}
-        {config.themeTogglePlacement === "header-menu" && onAppearanceModeChange && (
-          <ThemeToggle mode={appearanceMode} onChange={onAppearanceModeChange} className={styles.menuThemeToggle} />
-        )}
-      </nav>
+      <>
+        <nav className={`${styles.menuNav} ${gapClass}`} aria-label="منوی اصلی">
+          {(config.menu.items ?? []).map((item) => renderMenuItem(item))}
+          {config.themeTogglePlacement === "header-menu" && onAppearanceModeChange && (
+            <ThemeToggle mode={appearanceMode} onChange={onAppearanceModeChange} className={styles.menuThemeToggle} />
+          )}
+        </nav>
+        <button
+          type="button"
+          className={styles.mobileHamburgerBtn}
+          onClick={() => setDrawerOpen(true)}
+          aria-label="باز کردن منو"
+          title="منو"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="18" x2="21" y2="18" />
+          </svg>
+        </button>
+      </>
     );
   };
 
@@ -571,7 +605,9 @@ export function SiteHeader({
                     isSelected ? styles.slotSelected : ""
                   } ${isDragging ? styles.slotDragging : ""} ${
                     dropPlacement === "before" ? styles.slotDropBefore : ""
-                  } ${dropPlacement === "after" ? styles.slotDropAfter : ""}`}
+                  } ${dropPlacement === "after" ? styles.slotDropAfter : ""} ${visibilityClass(
+                    config.sectionVisibility?.[id],
+                  )}`}
                   data-slot={id}
                   draggable={isDraggable}
                   onClick={(e) => {
@@ -663,9 +699,8 @@ export function SiteHeader({
         )}
       </header>
 
-      {/* Hamburger Slide Drawer rendered in Portal to prevent clipping from header backdrop-filter/bounds */}
+      {/* Hamburger Slide Drawer rendered in Portal (both explicit hamburger mode & auto mobile collapse) */}
       {config.menu?.enabled &&
-        config.menu.hamburger &&
         drawerOpen &&
         typeof document !== "undefined" &&
         createPortal(

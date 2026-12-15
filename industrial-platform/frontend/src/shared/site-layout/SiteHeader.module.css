@@ -775,56 +775,163 @@
 }
 
 /* ========================================================
-   RESPONSIVE HEADER (Runtime @media + Studio data-viewport)
+   RESPONSIVE HEADER & PER-DEVICE VISIBILITY
+   (Runtime @media + Studio data-viewport)
    ======================================================== */
-@media (max-width: 768px) {
-  .topRow {
-    flex-wrap: wrap;
-    padding: 10px 14px;
-    gap: 10px;
+.mobileHamburgerBtn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border-subtle, rgba(255, 255, 255, 0.14));
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--color-text-primary, #e6edf3);
+  cursor: pointer;
+}
+
+.mobileHamburgerBtn:hover {
+  border-color: var(--color-brand, #38bdf8);
+  color: var(--color-brand, #38bdf8);
+}
+
+/* Per-device visibility — Runtime */
+@media (min-width: 1025px) {
+  .hideOnDesktop {
+    display: none !important;
   }
-  .menuNav {
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .bottomBar {
-    padding: 6px 14px;
+}
+
+@media (min-width: 641px) and (max-width: 1024px) {
+  .hideOnTablet {
+    display: none !important;
   }
 }
 
 @media (max-width: 640px) {
-  .topRow {
-    flex-direction: column;
-    align-items: stretch;
-    padding: 10px 12px;
-    gap: 8px;
-  }
-  .menuNav {
-    justify-content: flex-start;
-    overflow-x: auto;
-    flex-wrap: nowrap;
-    padding-bottom: 2px;
+  .hideOnMobile {
+    display: none !important;
   }
 }
 
-:global([data-viewport="tablet"]) .topRow {
-  flex-wrap: wrap;
-  padding: 10px 14px;
+/* Per-device visibility — Studio Viewport Preview */
+:global([data-viewport="desktop"]) .hideOnDesktop,
+:global([data-viewport="tablet"]) .hideOnTablet,
+:global([data-viewport="mobile"]) .hideOnMobile {
+  display: none !important;
+}
+
+/* Responsive Layout — Tablet (<= 960px & Studio Tablet) */
+@media (max-width: 960px) {
+  .mainBar {
+    padding: 8px 14px;
+    gap: 10px;
+  }
+  .orderedFlow {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .slotItem {
+    min-width: 0;
+    max-width: 100%;
+    flex-shrink: 1;
+  }
+  .slotKpis {
+    margin-inline: 0;
+  }
+}
+
+:global([data-viewport="tablet"]) .mainBar {
+  padding: 8px 14px;
   gap: 10px;
 }
 
-:global([data-viewport="mobile"]) .topRow {
-  flex-direction: column;
-  align-items: stretch;
-  padding: 10px 12px;
+:global([data-viewport="tablet"]) .orderedFlow {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+:global([data-viewport="tablet"]) .slotItem {
+  min-width: 0;
+  max-width: 100%;
+  flex-shrink: 1;
+}
+
+:global([data-viewport="tablet"]) .slotKpis {
+  margin-inline: 0;
+}
+
+/* Responsive Layout — Mobile (<= 640px & Studio Mobile) */
+@media (max-width: 640px) {
+  .mainBar {
+    padding: 8px 12px;
+    gap: 8px;
+    min-height: 50px;
+  }
+  .orderedFlow {
+    flex-wrap: wrap;
+    row-gap: 8px;
+    column-gap: 8px;
+  }
+  .slotItem {
+    min-width: 0;
+    max-width: 100%;
+    flex-shrink: 1;
+  }
+  .slotKpis {
+    width: 100%;
+    margin-inline: 0;
+    overflow-x: auto;
+  }
+  .menuNav {
+    display: none !important;
+  }
+  .mobileHamburgerBtn {
+    display: inline-flex;
+  }
+  .logoSubtitle {
+    display: none;
+  }
+  .bottomBar {
+    padding: 6px 12px;
+  }
+}
+
+:global([data-viewport="mobile"]) .mainBar {
+  padding: 8px 12px;
   gap: 8px;
+  min-height: 50px;
+}
+
+:global([data-viewport="mobile"]) .orderedFlow {
+  flex-wrap: wrap;
+  row-gap: 8px;
+  column-gap: 8px;
+}
+
+:global([data-viewport="mobile"]) .slotItem {
+  min-width: 0;
+  max-width: 100%;
+  flex-shrink: 1;
+}
+
+:global([data-viewport="mobile"]) .slotKpis {
+  width: 100%;
+  margin-inline: 0;
+  overflow-x: auto;
 }
 
 :global([data-viewport="mobile"]) .menuNav {
-  justify-content: flex-start;
-  overflow-x: auto;
-  flex-wrap: nowrap;
-  padding-bottom: 2px;
+  display: none !important;
+}
+
+:global([data-viewport="mobile"]) .mobileHamburgerBtn {
+  display: inline-flex;
+}
+
+:global([data-viewport="mobile"]) .logoSubtitle {
+  display: none;
 }
 
 :global([data-viewport="mobile"]) .bottomBar {

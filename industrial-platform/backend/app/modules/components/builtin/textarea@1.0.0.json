@@ -4,7 +4,10 @@
   "schemaVersion": 1,
   "version": "1.0.0",
   "category": "control",
-  "name": { "fa": "کادر متن (Textarea)", "en": "Textarea" },
+  "name": {
+    "fa": "کادر متن (Textarea)",
+    "en": "Textarea"
+  },
   "description": {
     "fa": "فیلد ورودی متن چندخطی برای یادداشت‌ها و توضیحات.",
     "en": "Multi-line text area input."
@@ -12,12 +15,66 @@
   "status": "published",
   "rendererId": "builtin.textarea@1",
   "properties": [
-    { "key": "label", "label": { "fa": "برچسب فیلد", "en": "Label" }, "type": "string", "maxLength": 120, "group": "content" },
-    { "key": "placeholder", "label": { "fa": "متن راهنما", "en": "Placeholder" }, "type": "string", "maxLength": 160, "group": "content" },
-    { "key": "rows", "label": { "fa": "تعداد سطر", "en": "Rows" }, "type": "integer", "minimum": 2, "maximum": 12, "group": "layout" },
-    { "key": "fieldName", "label": { "fa": "نام فیلد در API", "en": "Field Name" }, "type": "string", "maxLength": 80, "group": "mapping" },
-    { "key": "formKey", "label": { "fa": "شناسه فرم مشترک", "en": "Form Key" }, "type": "string", "maxLength": 80, "group": "mapping" },
-    { "key": "required", "label": { "fa": "الزامی", "en": "Required" }, "type": "boolean", "group": "model" }
+    {
+      "key": "label",
+      "label": {
+        "fa": "برچسب فیلد",
+        "en": "Label"
+      },
+      "type": "string",
+      "maxLength": 120,
+      "group": "content"
+    },
+    {
+      "key": "placeholder",
+      "label": {
+        "fa": "متن راهنما",
+        "en": "Placeholder"
+      },
+      "type": "string",
+      "maxLength": 160,
+      "group": "content"
+    },
+    {
+      "key": "rows",
+      "label": {
+        "fa": "تعداد سطر",
+        "en": "Rows"
+      },
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 12,
+      "group": "layout"
+    },
+    {
+      "key": "fieldName",
+      "label": {
+        "fa": "نام فیلد در API",
+        "en": "Field Name"
+      },
+      "type": "string",
+      "maxLength": 80,
+      "group": "mapping"
+    },
+    {
+      "key": "formKey",
+      "label": {
+        "fa": "شناسه فرم مشترک",
+        "en": "Form Key"
+      },
+      "type": "string",
+      "maxLength": 80,
+      "group": "mapping"
+    },
+    {
+      "key": "required",
+      "label": {
+        "fa": "الزامی",
+        "en": "Required"
+      },
+      "type": "boolean",
+      "group": "model"
+    }
   ],
   "defaults": {
     "label": "توضیحات",
@@ -30,19 +87,51 @@
   "inputs": [],
   "bindings": [],
   "style": {
-    "parts": [{ "part": "frame", "allowed": ["background", "borderRadius", "padding", "width"] }],
-    "tokens": ["color.surface.base", "color.text.primary", "color.border.subtle"],
+    "parts": [
+      {
+        "part": "frame",
+        "allowed": [
+          "background",
+          "borderRadius",
+          "padding",
+          "width"
+        ]
+      }
+    ],
+    "tokens": [
+      "color.surface.base",
+      "color.text.primary",
+      "color.border.subtle"
+    ],
     "defaults": {}
   },
   "layoutConstraints": {
     "minWidth": 180,
     "minHeight": 88,
     "resizable": true,
-    "allowedParents": ["column", "grid", "stack", "container", "section"],
-    "allowedDocumentTypes": ["page", "dashboard", "template"]
+    "allowedParents": [
+      "column",
+      "grid",
+      "stack",
+      "container",
+      "section"
+    ],
+    "allowedDocumentTypes": [
+      "page",
+      "dashboard",
+      "template"
+    ]
   },
-  "permissions": { "use": ["component.use"], "edit": ["component.edit"] },
-  "compatibility": { "minPlatformVersion": "0.1.0" },
+  "permissions": {
+    "use": [
+      "component.use"
+    ],
+    "edit": [
+      "component.edit"
+    ]
+  },
+  "compatibility": {
+    "minPlatformVersion": "0.1.0"
+  },
   "changelog": "1.0.0: standalone Textarea control."
 }
-

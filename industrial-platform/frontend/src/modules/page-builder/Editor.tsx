@@ -88,15 +88,29 @@ function ClockIcon() {
   );
 }
 
-export function Editor({ project, page, onBack }: { project: Project; page: PageSummary; onBack: () => void }) {
+export function Editor({
+  project,
+  page,
+  studioMode,
+  onBack,
+}: {
+  project: Project;
+  page: PageSummary;
+  studioMode?: AppearanceMode;
+  onBack: () => void;
+}) {
   const [doc, setDoc] = useState<History<DocumentContent> | null>(null);
   const [saved, setSaved] = useState<DocumentContent | null>(null);
   const [etag, setEtag] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [tool, setTool] = useState<Tool>("select");
   const [styleTarget, setStyleTarget] = useState<StyleTarget | null>(null);
-  const [appearanceMode, setAppearanceMode] = useState<AppearanceMode>("night");
+  const [appearanceMode, setAppearanceMode] = useState<AppearanceMode>(studioMode ?? "night");
   const [viewport, setViewport] = useState<ResponsiveViewport>("desktop");
+
+  useEffect(() => {
+    if (studioMode) setAppearanceMode(studioMode);
+  }, [studioMode]);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [refreshKey, setRefreshKey] = useState(0);
   const [catalog, reloadCatalog] = useCatalog(project.id);

@@ -4,7 +4,10 @@
   "schemaVersion": 1,
   "version": "1.0.0",
   "category": "control",
-  "name": { "fa": "کلید سوئیچ (Switch)", "en": "Toggle Switch" },
+  "name": {
+    "fa": "کلید سوئیچ (Switch)",
+    "en": "Toggle Switch"
+  },
   "description": {
     "fa": "کلید دوحالته روشن/خاموش برای کنترل وضعیت‌ها و فرم‌ها.",
     "en": "On/off toggle switch control."
@@ -12,12 +15,65 @@
   "status": "published",
   "rendererId": "builtin.switch@1",
   "properties": [
-    { "key": "label", "label": { "fa": "عنوان کلید", "en": "Label" }, "type": "string", "maxLength": 120, "group": "content" },
-    { "key": "onLabel", "label": { "fa": "متن حالت روشن", "en": "On Label" }, "type": "string", "maxLength": 40, "group": "content" },
-    { "key": "offLabel", "label": { "fa": "متن حالت خاموش", "en": "Off Label" }, "type": "string", "maxLength": 40, "group": "content" },
-    { "key": "defaultChecked", "label": { "fa": "روشن به صورت پیش‌فرض", "en": "Default On" }, "type": "boolean", "group": "model" },
-    { "key": "fieldName", "label": { "fa": "نام فیلد در API", "en": "Field Name" }, "type": "string", "maxLength": 80, "group": "mapping" },
-    { "key": "formKey", "label": { "fa": "شناسه فرم مشترک", "en": "Form Key" }, "type": "string", "maxLength": 80, "group": "mapping" }
+    {
+      "key": "label",
+      "label": {
+        "fa": "عنوان کلید",
+        "en": "Label"
+      },
+      "type": "string",
+      "maxLength": 120,
+      "group": "content"
+    },
+    {
+      "key": "onLabel",
+      "label": {
+        "fa": "متن حالت روشن",
+        "en": "On Label"
+      },
+      "type": "string",
+      "maxLength": 40,
+      "group": "content"
+    },
+    {
+      "key": "offLabel",
+      "label": {
+        "fa": "متن حالت خاموش",
+        "en": "Off Label"
+      },
+      "type": "string",
+      "maxLength": 40,
+      "group": "content"
+    },
+    {
+      "key": "defaultChecked",
+      "label": {
+        "fa": "روشن به صورت پیش‌فرض",
+        "en": "Default On"
+      },
+      "type": "boolean",
+      "group": "model"
+    },
+    {
+      "key": "fieldName",
+      "label": {
+        "fa": "نام فیلد در API",
+        "en": "Field Name"
+      },
+      "type": "string",
+      "maxLength": 80,
+      "group": "mapping"
+    },
+    {
+      "key": "formKey",
+      "label": {
+        "fa": "شناسه فرم مشترک",
+        "en": "Form Key"
+      },
+      "type": "string",
+      "maxLength": 80,
+      "group": "mapping"
+    }
   ],
   "defaults": {
     "label": "فعال‌سازی حالت خودکار",
@@ -30,19 +86,51 @@
   "inputs": [],
   "bindings": [],
   "style": {
-    "parts": [{ "part": "frame", "allowed": ["background", "borderRadius", "padding", "width"] }],
-    "tokens": ["color.surface.raised", "color.text.primary", "color.brand"],
+    "parts": [
+      {
+        "part": "frame",
+        "allowed": [
+          "background",
+          "borderRadius",
+          "padding",
+          "width"
+        ]
+      }
+    ],
+    "tokens": [
+      "color.surface.raised",
+      "color.text.primary",
+      "color.brand"
+    ],
     "defaults": {}
   },
   "layoutConstraints": {
     "minWidth": 160,
     "minHeight": 48,
     "resizable": true,
-    "allowedParents": ["column", "grid", "stack", "container", "section"],
-    "allowedDocumentTypes": ["page", "dashboard", "template"]
+    "allowedParents": [
+      "column",
+      "grid",
+      "stack",
+      "container",
+      "section"
+    ],
+    "allowedDocumentTypes": [
+      "page",
+      "dashboard",
+      "template"
+    ]
   },
-  "permissions": { "use": ["component.use"], "edit": ["component.edit"] },
-  "compatibility": { "minPlatformVersion": "0.1.0" },
+  "permissions": {
+    "use": [
+      "component.use"
+    ],
+    "edit": [
+      "component.edit"
+    ]
+  },
+  "compatibility": {
+    "minPlatformVersion": "0.1.0"
+  },
   "changelog": "1.0.0: standalone Toggle Switch control."
 }
-

@@ -129,6 +129,53 @@ def _check_component(node: dict, pointer: str, parent: dict | None, spec: dict, 
     return errors
 
 
+def _collect_action_refs(
+    action: Any,
+    pointer: str,
+    db: Session,
+    project_id: uuid.UUID,
+    for_publish: bool,
+    result: Result,
+    binding_refs: dict[uuid.UUID, list[str]],
+    errors: list[dict[str, str]],
+    depth: int = 0,
+) -> None:
+    """Collect component versions and data bindings referenced inside AJAX button actions (including nested actions)."""
+    if not isinstance(action, dict) or depth > 6:
+        return
+    comp_ref = action.get("component")
+    if isinstance(comp_ref, dict) and comp_ref.get("definitionId") and comp_ref.get("version"):
+        try:
+            def_id = uuid.UUID(str(comp_ref["definitionId"]))
+        except ValueError:
+            def_id = None
+        if def_id is not None:
+            version = find_version(db, project_id, def_id, str(comp_ref["version"]))
+            if version is not None and version.status != "withdrawn" and (not for_publish or version.status == "published"):
+                result.component_versions[version.id] = version
+    action_bindings = action.get("bindings")
+    if isinstance(action_bindings, dict):
+        for key, bref in action_bindings.items():
+            if isinstance(bref, dict) and bref.get("bindingId"):
+                try:
+                    bid = uuid.UUID(str(bref["bindingId"]))
+                    binding_refs.setdefault(bid, []).append(f"{pointer}/bindings/{key}/bindingId")
+                except ValueError:
+                    errors.append({"pointer": f"{pointer}/bindings/{key}/bindingId", "code": "invalid_binding_id", "message": "invalid uuid"})
+    if isinstance(action.get("nestedAction"), dict):
+        _collect_action_refs(
+            action["nestedAction"],
+            f"{pointer}/nestedAction",
+            db,
+            project_id,
+            for_publish,
+            result,
+            binding_refs,
+            errors,
+            depth + 1,
+        )
+
+
 def validate(db: Session, project_id: uuid.UUID, document_type: str, content: Any, *, for_publish: bool = False,
              base: str = "/content") -> Result:
     if len(canonical(content)) > get_settings().max_document_bytes:
@@ -150,10 +197,33 @@ def validate(db: Session, project_id: uuid.UUID, document_type: str, content: An
             errors.append({"pointer": pointer, "code": "slot_outside_template", "message": "slot nodes are only allowed in templates"})
         for key, ref in node.get("bindings", {}).items():
             binding_refs.setdefault(uuid.UUID(ref["bindingId"]), []).append(f"{pointer}/bindings/{key}/bindingId")
+        if isinstance(node.get("props"), dict) and isinstance(node["props"].get("action"), dict):
+            _collect_action_refs(
+                node["props"]["action"],
+                f"{pointer}/props/action",
+                db,
+                project_id,
+                for_publish,
+                result,
+                binding_refs,
+                errors,
+            )
         if node["type"] in LITERAL_BINDABLE:
             for key in node.get("bindings", {}):
                 if key not in LITERAL_BINDABLE[node["type"]]:
                     errors.append({"pointer": f"{pointer}/bindings/{key}", "code": "not_bindable", "message": f"{key!r} is not bindable on {node['type']}"})
+        node_action = node.get("props", {}).get("action")
+        if isinstance(node_action, dict):
+            _collect_action_refs(
+                node_action,
+                f"{pointer}/props/action",
+                db,
+                project_id,
+                for_publish,
+                result,
+                binding_refs,
+                errors,
+            )
         if node["type"] != "component":
             continue
         ref = node["component"]

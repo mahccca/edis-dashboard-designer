@@ -1,5 +1,11 @@
 import type { DocNode, LocalizedText } from "../api/types";
 
+export interface ResponsiveVisibility {
+  hideOnDesktop?: boolean;
+  hideOnTablet?: boolean;
+  hideOnMobile?: boolean;
+}
+
 export interface MenuItemConfig {
   id: string;
   label: LocalizedText;
@@ -8,6 +14,7 @@ export interface MenuItemConfig {
   target?: "_self" | "_blank";
   isButton?: boolean;
   buttonVariant?: "primary" | "secondary" | "outline" | "danger";
+  responsive?: ResponsiveVisibility;
 }
 
 export type MenuPosition = "right" | "left" | "bottom";
@@ -69,6 +76,7 @@ export interface HeaderKpiWidget {
   apiJsonPath?: string;       // JSONPath or dot-notation, e.g. $.value, power.active
   apiRefreshSeconds?: number; // Refresh interval in seconds (default 5)
   bindingId?: string;         // Binding ID from runtime live values / data-sources
+  responsive?: ResponsiveVisibility;
 }
 
 export type ThemeTogglePlacement =
@@ -98,6 +106,7 @@ export interface HeaderConfig {
   density?: HeaderDensity;    // "compact" (46px), "normal" (58px), "spacious" (72px)
   kpiLayout?: KpiChipLayout;  // "inline", "stacked", "card"
   showDataModeBadge?: boolean; // whether to show test/live data badge in header
+  sectionVisibility?: Partial<Record<HeaderSectionId, ResponsiveVisibility>>;
 }
 
 export interface FooterConfig {

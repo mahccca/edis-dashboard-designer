@@ -46,6 +46,14 @@ html, body, #root {
   --ui-radius-md: 8px;
   --ui-radius-lg: 12px;
   --ui-radius-pill: 9999px;
+
+  /* Component & widget semantic defaults (Night) */
+  --color-surface-base: #0d0e10;
+  --color-surface-raised: #15161a;
+  --color-text-primary: #f4f5f6;
+  --color-text-muted: #9ca3af;
+  --color-border-subtle: #26282c;
+  --color-brand: #38bdf8;
 }
 
 html[data-theme="day"] {
@@ -61,6 +69,14 @@ html[data-theme="day"] {
   --ui-ink-2: #1e293b;
   --ui-ink-3: #475569;
   --ui-ink-4: #64748b;
+
+  /* Component & widget semantic defaults (Day) */
+  --color-surface-base: #f1f5f9;
+  --color-surface-raised: #ffffff;
+  --color-text-primary: #0f172a;
+  --color-text-muted: #475569;
+  --color-border-subtle: #d8dee6;
+  --color-brand: #0284c7;
 
   --ui-accent: #0284c7;
   --ui-accent-hover: #0369a1;

@@ -156,6 +156,7 @@ export interface Project {
   slug: string;
   name: string;
   description?: string | null;
+  myRole?: string;
 }
 
 export interface PageSummary {
