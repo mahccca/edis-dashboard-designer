@@ -635,6 +635,198 @@ export function LayersPanel(props: LayersProps) {
           return true;
         });
 
+        const makeUid = () => {
+          const used = collectIds(props.document);
+          let seq = 1;
+          return (prefix: string) => {
+            while (used.has(`${prefix}-${seq}`)) seq++;
+            const id = `${prefix}-${seq}`;
+            used.add(id);
+            return id;
+          };
+        };
+
+        const findComp = (keyPart: string) =>
+          props.components.find((c) => c.key === keyPart) ??
+          props.components.find((c) => c.key.toLowerCase().includes(keyPart.toLowerCase()));
+
+        const makeCompNode = (nextId: (p: string) => string, spec: ComponentSpec, customProps?: Record<string, unknown>): DocNode => ({
+          id: nextId("comp"),
+          type: "component",
+          component: { definitionId: spec.id, definitionKey: spec.key, version: spec.version },
+          props: { ...(spec.defaults ?? {}), ...(customProps ?? {}) },
+        });
+
+        const prebuiltSections = [
+          {
+            id: "tpl-kpi-row",
+            label: "نوار ۴ کارت KPI",
+            desc: "بخش آماده شامل ۴ ستون کارت شاخص کلیدی کنار هم",
+            icon: <AllGridIcon />,
+            onClick: () => {
+              const nextId = makeUid();
+              const kpiSpec = findComp("industrial.kpi-card");
+              const titles = ["توان تولیدی", "راندمان سیستم", "دمای خط اصلی", "شاخص پایداری"];
+              const sec: DocNode = {
+                id: nextId("section"),
+                type: "section",
+                style: { padding: "16px" },
+                children: [
+                  {
+                    id: nextId("row"),
+                    type: "row",
+                    style: { gap: "16px" },
+                    children: titles.map((t) => ({
+                      id: nextId("col"),
+                      type: "column",
+                      style: { columnSpan: 3 },
+                      children: [
+                        kpiSpec
+                          ? makeCompNode(nextId, kpiSpec, { title: { fa: t, en: t } })
+                          : {
+                              id: nextId("card"),
+                              type: "container",
+                              style: { padding: "16px" },
+                              children: [
+                                { id: nextId("h"), type: "heading", props: { level: 3, text: { fa: t } } },
+                                { id: nextId("t"), type: "text", props: { text: { fa: "— مقدار زنده —" } } },
+                              ],
+                            },
+                      ],
+                    })),
+                  },
+                ],
+              };
+              props.onAdd("root", "section", undefined, sec);
+              setLeftTab("layers");
+            },
+          },
+          {
+            id: "tpl-chart-table",
+            label: "نمودار + جدول",
+            desc: "چیدمان ۲ ستونه آماده شامل نمودار روند و جدول داده‌ها",
+            icon: <RowTileIcon />,
+            onClick: () => {
+              const nextId = makeUid();
+              const chartSpec = findComp("industrial.chart") ?? findComp("chart");
+              const tableSpec = findComp("industrial.data-table") ?? findComp("table");
+              const sec: DocNode = {
+                id: nextId("section"),
+                type: "section",
+                style: { padding: "16px" },
+                children: [
+                  {
+                    id: nextId("row"),
+                    type: "row",
+                    style: { gap: "16px" },
+                    children: [
+                      {
+                        id: nextId("col"),
+                        type: "column",
+                        style: { columnSpan: 7 },
+                        children: [
+                          chartSpec
+                            ? makeCompNode(nextId, chartSpec, { title: { fa: "روند لحظه‌ای سیستم" } })
+                            : { id: nextId("h"), type: "heading", props: { level: 3, text: { fa: "محل نمودار" } } },
+                        ],
+                      },
+                      {
+                        id: nextId("col"),
+                        type: "column",
+                        style: { columnSpan: 5 },
+                        children: [
+                          tableSpec
+                            ? makeCompNode(nextId, tableSpec, { title: { fa: "جدول آخرین گزارش‌ها" } })
+                            : { id: nextId("h"), type: "heading", props: { level: 3, text: { fa: "محل جدول" } } },
+                        ],
+                      },
+                    ],
+                  },
+                ],
+              };
+              props.onAdd("root", "section", undefined, sec);
+              setLeftTab("layers");
+            },
+          },
+          {
+            id: "tpl-form-card",
+            label: "کارت فرم آماده",
+            desc: "فرم کامل شامل عنوان، ورودی متن، لیست کشویی، تاگل و دکمه ارسال",
+            icon: <ListTileIcon />,
+            onClick: () => {
+              const nextId = makeUid();
+              const inputSpec = findComp("industrial.input");
+              const selectSpec = findComp("industrial.select");
+              const switchSpec = findComp("industrial.switch");
+              const submitSpec = findComp("industrial.submit");
+              const kids: DocNode[] = [
+                { id: nextId("heading"), type: "heading", props: { level: 3, text: { fa: "فرم ثبت تنظیمات" } } },
+              ];
+              if (inputSpec) kids.push(makeCompNode(nextId, inputSpec, { label: { fa: "عنوان درخواست" }, fieldName: "title" }));
+              if (selectSpec) kids.push(makeCompNode(nextId, selectSpec, { label: { fa: "انتخاب تجهیز" }, options: "پمپ ۱, پمپ ۲, توربین ۱", fieldName: "device" }));
+              if (switchSpec) kids.push(makeCompNode(nextId, switchSpec, { label: { fa: "فعال‌سازی خودکار" }, fieldName: "enabled" }));
+              if (submitSpec) kids.push(makeCompNode(nextId, submitSpec, { label: { fa: "ثبت و ارسال" } }));
+              const sec: DocNode = {
+                id: nextId("section"),
+                type: "section",
+                style: { padding: "16px" },
+                children: [
+                  {
+                    id: nextId("container"),
+                    type: "container",
+                    style: { display: "flex", direction: "column", gap: "12px", padding: "20px", maxWidth: "560px" },
+                    children: kids,
+                  },
+                ],
+              };
+              props.onAdd("root", "section", undefined, sec);
+              setLeftTab("layers");
+            },
+          },
+          {
+            id: "tpl-hero",
+            label: "بخش معرفی (Hero)",
+            desc: "عنوان اصلی، متن توضیح و دو دکمه اقدام کنار هم",
+            icon: <SectionTileIcon />,
+            onClick: () => {
+              const nextId = makeUid();
+              const sec: DocNode = {
+                id: nextId("section"),
+                type: "section",
+                style: { padding: "32px 24px" },
+                children: [
+                  {
+                    id: nextId("stack"),
+                    type: "stack",
+                    style: { display: "flex", direction: "column", gap: "12px", align: "flex-start" },
+                    children: [
+                      { id: nextId("heading"), type: "heading", props: { level: 1, text: { fa: "داشبورد هوشمند پایش و کنترل" } } },
+                      { id: nextId("text"), type: "text", props: { text: { fa: "مشاهده لحظه‌ای وضعیت تجهیزات، نمودارها و گزارش‌های عملیاتی در یک نگاه." } } },
+                      {
+                        id: nextId("stack"),
+                        type: "stack",
+                        style: { display: "flex", direction: "row", gap: "10px", wrap: "wrap" },
+                        children: [
+                          { id: nextId("btn"), type: "text", props: { asButton: true, buttonVariant: "primary", text: { fa: "مشاهده گزارش زنده" } } },
+                          { id: nextId("btn"), type: "text", props: { asButton: true, buttonVariant: "outline", text: { fa: "تنظیمات سیستم" } } },
+                        ],
+                      },
+                    ],
+                  },
+                ],
+              };
+              props.onAdd("root", "section", undefined, sec);
+              setLeftTab("layers");
+            },
+          },
+        ].filter(
+          (item) =>
+            !q ||
+            item.label.toLowerCase().includes(q) ||
+            item.desc.toLowerCase().includes(q) ||
+            item.id.includes(q),
+        );
+
         const activeCategoryLabel =
           categoryDefs.find((c) => c.id === libraryCategory)?.label ?? "همه دسته‌ها";
 
@@ -672,6 +864,29 @@ export function LayersPanel(props: LayersProps) {
                 </div>
                 <div className={styles.tileGrid}>
                   {standardItems.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={styles.tileCard}
+                      onClick={item.onClick}
+                      title={item.desc}
+                    >
+                      <span className={styles.tileIcon}>{item.icon}</span>
+                      <span className={styles.tileLabel}>{item.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Section 1.5: Ready-Made Pre-built Sections */}
+            {prebuiltSections.length > 0 && (
+              <div className={styles.blockCategory}>
+                <div className={styles.blockCategoryHeader}>
+                  <span className={styles.blockCategoryTitle}>بخش‌های آماده (Ready Sections)</span>
+                </div>
+                <div className={styles.tileGrid}>
+                  {prebuiltSections.map((item) => (
                     <button
                       key={item.id}
                       type="button"

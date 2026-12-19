@@ -837,32 +837,21 @@ export function SiteLayoutStudio({
           </button>
         </div>
 
-        {/* Saved Status Pill (opens history drawer) */}
-        <button
-          type="button"
-          className={`${styles.savedPill} ${showHistory ? styles.historyToggleBtnActive : ""}`}
-          onClick={() => setShowHistory((v) => !v)}
-          title={
-            dirty
-              ? "تغییرات ذخیره‌نشده دارید — کلیک برای تاریخچه"
-              : "تمامی تغییرات ذخیره شده‌اند — کلیک برای تاریخچه"
-          }
-          aria-expanded={showHistory}
-        >
-          <span className={`${styles.savedPillDot} ${dirty ? styles.savedPillDotDirty : ""}`} />
-          <span>{dirty ? "ذخیره نشده" : "Saved layout"}</span>
-        </button>
-
-        {/* History Drawer Toggle Button */}
+        {/* History Drawer Toggle Button (includes save-state indicator) */}
         <button
           type="button"
           className={`${styles.historyToggleBtn} ${
             showHistory ? styles.historyToggleBtnActive : ""
           }`}
           onClick={() => setShowHistory((v) => !v)}
-          title="مشاهده تاریخچه نسخه‌های قالب و تم (کلیک مجدد برای بستن)"
+          title={
+            dirty
+              ? "تغییرات ذخیره‌نشده دارید — کلیک برای مشاهده تاریخچه نسخه‌ها"
+              : "همه تغییرات ذخیره شده‌اند — کلیک برای مشاهده تاریخچه نسخه‌ها"
+          }
           aria-expanded={showHistory}
         >
+          <span className={`${styles.savedPillDot} ${dirty ? styles.savedPillDotDirty : ""}`} />
           <ClockIcon size={13} />
           <span>تاریخچه نسخه‌ها</span>
           {historyEntries.length > 0 && (

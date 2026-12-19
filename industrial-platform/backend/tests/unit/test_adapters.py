@@ -53,7 +53,7 @@ def test_simulated_config_validation() -> None:
 
 def test_scada_adapter_is_not_creatable_and_never_returns_data() -> None:
     assert get_settings().feature_scada_adapter is False
-    assert creatable_kinds() == {"simulated", "http_json"}
+    assert creatable_kinds() == {"simulated", "http_json", "websocket_json"}
     scada = adapter_for("scada_http_ws")
     assert scada.is_test_data is False
     for call in (lambda: scada.test({}), lambda: scada.read_latest({}, ["x"]), lambda: scada.search_signals({}, None, 1)):
@@ -213,3 +213,38 @@ def test_http_json_options_flatten_unique(monkeypatch: pytest.MonkeyPatch) -> No
 
     reading = a.read_latest(cfg, ["watchlists/signals"], NOON_LOCAL)["watchlists/signals"]
     assert reading is not None and reading.value == sets[0]["options"]
+
+
+def test_websocket_json_adapter_config_and_extraction() -> None:
+    from app.modules.data_sources.adapters import adapter_for, creatable_kinds
+    from app.modules.data_sources.adapters.websocket_json import _extract_query_value, _matches_query
+
+    assert "websocket_json" in creatable_kinds()
+    adapter = adapter_for("websocket_json")
+
+    valid_cfg = {
+        "wsUrl": "ws://10.8.0.2:4000/ws",
+        "timeoutMs": 5000,
+        "subscribeMessage": {"type": "subscribe", "signals": ["site/power"], "immediate": True},
+        "queries": [
+            {
+                "key": "ws/power",
+                "name": "توان لحظه‌ای",
+                "resultMode": "scalar",
+                "jsonPath": "data.power",
+                "matchField": "type",
+                "matchValue": "subscription.snapshot",
+                "unit": "kW",
+            }
+        ],
+    }
+    assert adapter.validate_config(valid_cfg) == []
+
+    bad_cfg = {**valid_cfg, "wsUrl": "http://not-a-ws"}
+    assert any(e["pointer"] == "/config/wsUrl" for e in adapter.validate_config(bad_cfg))
+
+    msg = {"type": "subscription.snapshot", "data": {"power": 412.5}}
+    q = valid_cfg["queries"][0]
+    assert _matches_query(msg, q) is True
+    assert _matches_query({"type": "heartbeat"}, q) is False
+    assert _extract_query_value(msg, q) == 412.5

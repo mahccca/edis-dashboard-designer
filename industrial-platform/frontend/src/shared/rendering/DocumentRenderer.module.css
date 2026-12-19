@@ -346,6 +346,73 @@
   box-shadow: inset 0 0 14px rgba(56, 189, 248, 0.15) !important;
 }
 
+.canvasQuickToolbar {
+  position: absolute;
+  top: -28px;
+  inset-inline-start: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: #0f172a;
+  color: #f8fafc;
+  padding: 2px 4px;
+  border-radius: 7px;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  font-size: 0.72rem;
+  font-weight: 600;
+  z-index: 95;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  user-select: none;
+  animation: fadeIn 0.12s ease;
+}
+
+.canvasQuickDrag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #0284c7;
+  color: #ffffff;
+  padding: 2px 7px;
+  border-radius: 5px;
+  cursor: grab;
+  margin-inline-end: 2px;
+}
+
+.canvasQuickDrag:hover {
+  background: #0ea5e9;
+}
+
+.canvasQuickDrag:active {
+  cursor: grabbing;
+}
+
+.canvasQuickBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: #cbd5e1;
+  cursor: pointer;
+  font-size: 0.78rem;
+  line-height: 1;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.canvasQuickBtn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.canvasQuickBtnDanger:hover {
+  background: rgba(239, 68, 68, 0.25);
+  color: #fca5a5;
+}
+
 .canvasDragHandleBadge {
   position: absolute;
   top: -24px;

@@ -93,6 +93,8 @@ def refresh_interval_ms(query: dict[str, Any]) -> int:
 
 
 def refresh_ttl_sec(query: dict[str, Any]) -> float:
+    if query.get("autoRefresh") is False:
+        return 86400.0
     return refresh_interval_ms(query) / 1000.0
 
 
@@ -342,12 +344,12 @@ class HttpJsonAdapter:
             p = f"/config/queries/{i}"
             allowed = {
                 "key", "name", "method", "urlPath", "jsonPath", "unit", "body",
-                "resultMode", "itemsPath", "queryParams", "refreshIntervalMs",
+                "resultMode", "itemsPath", "queryParams", "refreshIntervalMs", "autoRefresh",
             }
             if not isinstance(q, dict) or set(q) - allowed:
                 errors.append({"pointer": p, "code": "shape",
                                "message": "fields: key, name, method, urlPath, resultMode?, jsonPath?, itemsPath?, "
-                                          "queryParams?, refreshIntervalMs?, unit, body?"})
+                                          "queryParams?, refreshIntervalMs?, autoRefresh?, unit, body?"})
                 continue
             key = q.get("key")
             if not isinstance(key, str) or not SIGNAL.match(key) or key in seen:
@@ -380,7 +382,10 @@ class HttpJsonAdapter:
                                "message": "itemsPath is only valid when resultMode=options"})
             if q.get("unit") not in UNITS:
                 errors.append({"pointer": f"{p}/unit", "code": "unknown_unit", "message": f"unknown unit {q.get('unit')!r}"})
-            refresh = q.get("refreshIntervalMs", DEFAULT_REFRESH_MS)
+            auto_refresh = q.get("autoRefresh", True)
+            if not isinstance(auto_refresh, bool):
+                errors.append({"pointer": f"{p}/autoRefresh", "code": "type", "message": "boolean expected"})
+            refresh = q.get("refreshIntervalMs", DEFAULT_REFRESH_MS if auto_refresh else None)
             if refresh is not None and (
                 not isinstance(refresh, int) or isinstance(refresh, bool)
                 or not MIN_REFRESH_MS <= refresh <= MAX_REFRESH_MS

@@ -15,12 +15,12 @@ from app.modules.data_sources.models import DataSource
 
 def to_dict(ds: DataSource) -> dict[str, Any]:
     adapter = adapter_for(ds.kind)
-    config = redact_config(ds.config) if ds.kind == "http_json" else ds.config
+    config = redact_config(ds.config) if ds.kind in ("http_json", "websocket_json") else ds.config
     return {
         "id": str(ds.id), "projectId": str(ds.project_id), "name": ds.name,
         "description": ds.description, "enabled": bool(getattr(ds, "enabled", True)),
         "kind": ds.kind, "config": config,
-        "hasCredentials": has_credentials(ds.config) if ds.kind == "http_json" else False, "status": ds.status,
+        "hasCredentials": has_credentials(ds.config) if ds.kind in ("http_json", "websocket_json") else False, "status": ds.status,
         "lastCheckedAt": ds.last_checked_at.isoformat() if ds.last_checked_at else None,
         "isTestData": adapter.is_test_data, "dataOrigin": adapter.data_origin, "lockVersion": ds.lock_version,
     }
@@ -33,7 +33,7 @@ def create(db: Session, project_id: uuid.UUID, body: dict[str, Any]) -> DataSour
         errors.append({"pointer": "/name", "code": "required", "message": "1..120 characters"})
     if kind not in creatable_kinds():
         raise ApiError(422, "adapter_not_available", f"Data source kind {kind!r} is not available",
-                       "Available kinds: simulated (test data), http_json (REST API).")
+                       "Available kinds: simulated (test data), http_json (REST API), websocket_json (WebSocket).")
     if not isinstance(config, dict):
         errors.append({"pointer": "/config", "code": "type", "message": "object expected"})
     else:
@@ -86,7 +86,7 @@ def update(db: Session, ds: DataSource, body: dict[str, Any]) -> None:
         if not isinstance(body["config"], dict):
             raise unprocessable([{"pointer": "/config", "code": "type", "message": "object expected"}])
         config = body["config"]
-        if current.kind == "http_json":
+        if current.kind in ("http_json", "websocket_json"):
             prev_headers = current.config.get("headers") if isinstance(current.config.get("headers"), dict) else {}
             incoming = config.get("headers") if isinstance(config.get("headers"), dict) else {}
             merged = dict(incoming)

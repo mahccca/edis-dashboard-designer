@@ -39,7 +39,7 @@ export function BindingConfigPanel({
   const [dataSourceId, setDataSourceId] = useState("");
   const [queryKey, setQueryKey] = useState("");
   const [queries, setQueries] = useState<Array<{
-    key: string; name?: string; resultMode?: string; refreshIntervalMs?: number;
+    key: string; name?: string; resultMode?: string; refreshIntervalMs?: number; autoRefresh?: boolean;
   }>>([]);
   const [optionSets, setOptionSets] = useState<ApiOptionSet[]>([]);
   const [optionSetKey, setOptionSetKey] = useState("");
@@ -56,10 +56,13 @@ export function BindingConfigPanel({
   const selectedQuery = queries.find((q) => q.key === queryKey);
   const jsonQueries = queries.filter((q) => q.resultMode === "json");
 
-  const staleAfterForQuery = (signalKey: string) => {
+  const deliveryForQuery = (signalKey: string) => {
     const q = queries.find((x) => x.key === signalKey);
+    if (q?.autoRefresh === false) {
+      return { mode: "on_load" as const, staleAfterMs: 86_400_000 };
+    }
     const refresh = typeof q?.refreshIntervalMs === "number" ? q.refreshIntervalMs : 5000;
-    return Math.max(60_000, refresh * 2);
+    return { mode: "live" as const, staleAfterMs: Math.max(60_000, refresh * 2) };
   };
 
   useEffect(() => {
@@ -167,7 +170,7 @@ export function BindingConfigPanel({
               signal: jsonSignal,
               fieldPath,
             },
-            delivery: { mode: "live" as const, staleAfterMs: staleAfterForQuery(jsonSignal) },
+            delivery: deliveryForQuery(jsonSignal),
           }
         : {
             name,
@@ -214,7 +217,7 @@ export function BindingConfigPanel({
               }
             : {}),
           transform: effectiveFormat !== "none" ? { format: effectiveFormat } : {},
-          delivery: { mode: "live", staleAfterMs: staleAfterForQuery(bindSignal) },
+          delivery: deliveryForQuery(bindSignal),
         },
       });
       await onCreated(data);
@@ -226,7 +229,7 @@ export function BindingConfigPanel({
     }
   };
 
-  const httpSources = dataSources.filter((d) => d.kind === "http_json");
+  const apiSources = dataSources.filter((d) => d.kind === "http_json" || d.kind === "websocket_json");
 
   return (
     <div className={`${ui.form} ${styles.shell}`}>
@@ -245,19 +248,33 @@ export function BindingConfigPanel({
         </label>
       ) : (
         <>
-          <select className={ui.select} value={dataSourceId} onChange={(e) => setDataSourceId(e.target.value)}
-                  aria-label="منبع داده">
-            <option value="">منبع داده…</option>
-            {httpSources.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-          </select>
+          {apiSources.length === 0 ? (
+            <div className={styles.empty}>
+              هنوز منبع API یا WebSocket تعریف نشده است. از منوی سمت راست وارد «منابع داده» شوید و یک منبع اضافه کنید.
+            </div>
+          ) : (
+            <label className={ui.field}>
+              <span className={ui.label} style={{ fontSize: "0.74rem" }}>۱. انتخاب منبع API / WebSocket</span>
+              <select className={ui.select} value={dataSourceId} onChange={(e) => setDataSourceId(e.target.value)}
+                      aria-label="منبع داده">
+                <option value="">یک منبع داده انتخاب کنید…</option>
+                {apiSources.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.kind === "websocket_json" ? `[WS] ${d.name}` : d.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
 
           {dataSourceId && (
             <>
+              <span className={ui.label} style={{ fontSize: "0.74rem" }}>۲. انتخاب فیلد یا گزینه</span>
               <div className={styles.tabs} role="tablist">
                 <button type="button" role="tab" className={`${styles.tab}${tab === "quick" ? ` ${styles.tabActive}` : ""}`}
                         onClick={() => setTab("quick")}>انتخاب سریع</button>
                 <button type="button" role="tab" className={`${styles.tab}${tab === "json" ? ` ${styles.tabActive}` : ""}`}
-                        onClick={() => setTab("json")}>مرور JSON</button>
+                        onClick={() => setTab("json")}>مرور فیلدهای JSON</button>
               </div>
 
               {tab === "quick" && (
@@ -307,7 +324,7 @@ export function BindingConfigPanel({
                     </select>
                     <button type="button" className={ui.button} disabled={!queryKey || busy}
                             onClick={() => void discover()}>
-                      {busy ? "…" : "بارگذاری"}
+                      {busy ? "در حال دریافت…" : "دریافت فیلدهای API"}
                     </button>
                   </div>
 

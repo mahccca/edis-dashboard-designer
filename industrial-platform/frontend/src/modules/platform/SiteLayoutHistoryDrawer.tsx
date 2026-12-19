@@ -127,8 +127,12 @@ export function SiteLayoutHistoryDrawer({
             </div>
           ) : (
             <div className={styles.historyTimeline}>
-              {entries.map((entry, idx) => {
-                const isCurrent = JSON.stringify(entry.config) === activeHash;
+              {(() => {
+                // Only the newest matching entry may be marked active — never multiple versions at once.
+                const activeEntryId =
+                  entries.find((e) => JSON.stringify(e.config) === activeHash)?.id ?? null;
+                return entries.map((entry, idx) => {
+                const isCurrent = activeEntryId !== null && entry.id === activeEntryId;
                 const isLatest = idx === 0;
                 return (
                   <div
@@ -184,7 +188,8 @@ export function SiteLayoutHistoryDrawer({
                     </div>
                   </div>
                 );
-              })}
+              });
+              })()}
             </div>
           )}
         </div>

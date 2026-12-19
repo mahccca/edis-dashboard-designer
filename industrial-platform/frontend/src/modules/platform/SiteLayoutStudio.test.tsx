@@ -37,7 +37,7 @@ describe("SiteLayoutStudio (3-pane theme builder parity with Editor)", () => {
     expect(saveBtn.disabled).toBe(true);
     expect(resetBtn.disabled).toBe(true);
     expect(undoBtn.disabled).toBe(true);
-    expect(screen.getByText("Saved layout")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /تاریخچه نسخه‌ها/ })).toBeTruthy();
 
     // Switch to Blocks tab and add a menu item
     fireEvent.click(screen.getByRole("tab", { name: "Blocks" }));
@@ -47,7 +47,6 @@ describe("SiteLayoutStudio (3-pane theme builder parity with Editor)", () => {
     expect(saveBtn.disabled).toBe(false);
     expect(resetBtn.disabled).toBe(false);
     expect(undoBtn.disabled).toBe(false);
-    expect(screen.getByText("ذخیره نشده")).toBeTruthy();
 
     // Undo and Redo work
     fireEvent.click(undoBtn);
@@ -58,7 +57,6 @@ describe("SiteLayoutStudio (3-pane theme builder parity with Editor)", () => {
     // Reset reverts unsaved changes
     fireEvent.click(resetBtn);
     expect(saveBtn.disabled).toBe(true);
-    expect(screen.getByText("Saved layout")).toBeTruthy();
 
     // Make a style change and Save to record history
     fireEvent.click(screen.getByRole("tab", { name: "Style" }));

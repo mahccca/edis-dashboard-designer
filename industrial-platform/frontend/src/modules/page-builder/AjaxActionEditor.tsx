@@ -20,8 +20,37 @@ interface Props {
   catalog: EditorCatalog;
   values: Record<string, BindingValue>;
   onBindingCreated: (b: DataBinding) => Promise<void>;
+  onStartPickTarget?: (onPick: (nodeId: string) => void) => void;
+  isPickingTarget?: boolean;
   depth?: number;
   allowNavigate?: boolean;
+}
+
+const NODE_TYPE_FA: Record<string, string> = {
+  section: "بخش",
+  row: "ردیف",
+  column: "ستون",
+  container: "کانتینر",
+  stack: "چیدمان",
+  grid: "شبکه",
+  heading: "تیتر",
+  text: "متن",
+  component: "کامپوننت",
+  image: "تصویر",
+  repeater: "تکرارکننده",
+};
+
+function friendlyNodeLabel(n: DocNode): string {
+  const typeLabel = n.props?.asButton ? "دکمه" : NODE_TYPE_FA[n.type] ?? n.type;
+  const textRaw = n.props?.text ?? n.props?.title ?? n.props?.label;
+  const preview =
+    typeof textRaw === "string"
+      ? textRaw
+      : textRaw && typeof textRaw === "object"
+        ? localize(textRaw as never, "fa")
+        : n.component?.definitionKey ?? "";
+  const trimmed = preview.trim().slice(0, 24);
+  return trimmed ? `${typeLabel}: «${trimmed}» (${n.id})` : `${typeLabel} (${n.id})`;
 }
 
 function ComponentBindingsEditor({
@@ -164,6 +193,8 @@ export function AjaxActionEditor({
   catalog,
   values,
   onBindingCreated,
+  onStartPickTarget,
+  isPickingTarget = false,
   depth = 0,
   allowNavigate = true,
 }: Props) {
@@ -247,21 +278,35 @@ export function AjaxActionEditor({
 
       {action.type === "swapComponent" && (
         <div style={boxStyle}>
-          <label className={ui.field}>
+          <div className={ui.field}>
             <span className={ui.label}>ناحیه / المان هدف (Target Slot)</span>
-            <select
-              className={ui.select}
-              value={action.targetNodeId || "self"}
-              onChange={(e) => updateSwap({ targetNodeId: e.target.value })}
-            >
-              <option value="self">خود همین ناحیه / المان (Self)</option>
-              {selectableTargets.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.type} — {t.id}
-                </option>
-              ))}
-            </select>
-          </label>
+            <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+              <select
+                className={ui.select}
+                style={{ flex: 1, minWidth: 0 }}
+                value={action.targetNodeId || "self"}
+                onChange={(e) => updateSwap({ targetNodeId: e.target.value })}
+              >
+                <option value="self">خود همین دکمه / ناحیه (Self)</option>
+                {selectableTargets.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {friendlyNodeLabel(t)}
+                  </option>
+                ))}
+              </select>
+              {onStartPickTarget && (
+                <button
+                  type="button"
+                  className={`${ui.button} ${isPickingTarget ? ui.primary : ""}`}
+                  style={{ whiteSpace: "nowrap", flexShrink: 0, fontSize: "0.74rem", padding: "5px 9px" }}
+                  title="روی المان مورد نظر در صفحه کلیک کنید"
+                  onClick={() => onStartPickTarget((pickedId) => updateSwap({ targetNodeId: pickedId }))}
+                >
+                  {isPickingTarget ? "کلیک روی صفحه…" : "🎯 انتخاب از صفحه"}
+                </button>
+              )}
+            </div>
+          </div>
 
           <label className={ui.field}>
             <span className={ui.label}>نوع المان جایگزین</span>
@@ -328,6 +373,8 @@ export function AjaxActionEditor({
                   catalog={catalog}
                   values={values}
                   onBindingCreated={onBindingCreated}
+                  onStartPickTarget={onStartPickTarget}
+                  isPickingTarget={isPickingTarget}
                   depth={depth + 1}
                   allowNavigate={false}
                 />
@@ -470,21 +517,35 @@ export function AjaxActionEditor({
 
       {action.type === "toggleVisibility" && (
         <div style={boxStyle}>
-          <label className={ui.field}>
+          <div className={ui.field}>
             <span className={ui.label}>المان هدف برای نمایش / مخفی‌سازی</span>
-            <select
-              className={ui.select}
-              value={action.targetNodeId}
-              onChange={(e) => onChange({ ...action, targetNodeId: e.target.value })}
-            >
-              <option value="">-- انتخاب المان --</option>
-              {selectableTargets.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.type} — {t.id}
-                </option>
-              ))}
-            </select>
-          </label>
+            <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+              <select
+                className={ui.select}
+                style={{ flex: 1, minWidth: 0 }}
+                value={action.targetNodeId}
+                onChange={(e) => onChange({ ...action, targetNodeId: e.target.value })}
+              >
+                <option value="">-- انتخاب المان --</option>
+                {selectableTargets.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {friendlyNodeLabel(t)}
+                  </option>
+                ))}
+              </select>
+              {onStartPickTarget && (
+                <button
+                  type="button"
+                  className={`${ui.button} ${isPickingTarget ? ui.primary : ""}`}
+                  style={{ whiteSpace: "nowrap", flexShrink: 0, fontSize: "0.74rem", padding: "5px 9px" }}
+                  title="روی المان مورد نظر در صفحه کلیک کنید"
+                  onClick={() => onStartPickTarget((pickedId) => onChange({ ...action, targetNodeId: pickedId }))}
+                >
+                  {isPickingTarget ? "کلیک روی صفحه…" : "🎯 انتخاب از صفحه"}
+                </button>
+              )}
+            </div>
+          </div>
         </div>
       )}
 

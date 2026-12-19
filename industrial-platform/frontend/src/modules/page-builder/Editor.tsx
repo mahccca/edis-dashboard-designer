@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { ApiError, http } from "../../shared/api/http";
 import type { ComponentSpec, DocNode, DocumentContent, NodeType, PageSummary, Project, ProblemError, PublishedVersion, StyleValue } from "../../shared/api/types";
 import {
@@ -123,7 +123,14 @@ export function Editor({
     place: "before" | "after" | "inside";
   } | null>(null);
   const [showHistory, setShowHistory] = useState(false);
+  const [previewMode, setPreviewMode] = useState(false);
+  const [pickingTarget, setPickingTarget] = useState<{ onPick: (nodeId: string) => void } | null>(null);
   const [publishedCount, setPublishedCount] = useState<number>(0);
+  const shortcutRef = useRef<{
+    save: () => void;
+    duplicateNode: (id: string) => void;
+    removeSelectedNode: (id: string) => void;
+  }>({ save: () => { }, duplicateNode: () => { }, removeSelectedNode: () => { } });
   const layersSize = usePanelWidth("ip.studio.layersWidth", 280, 200, 640);
 
   const [siteLayoutKey, setSiteLayoutKey] = useState(0);
@@ -166,7 +173,7 @@ export function Editor({
     void http
       .get<{ items: PublishedVersion[] }>(`/pages/${page.id}/published-versions`)
       .then(({ data }) => setPublishedCount(data.items.length))
-      .catch(() => {});
+      .catch(() => { });
   }, [page.id, siteLayout.theme.defaultAppearance]);
 
   useEffect(() => {
@@ -186,8 +193,8 @@ export function Editor({
     currentDataMode === "test"
       ? true
       : currentDataMode === "live"
-      ? false
-      : Object.values(values).some((v) => v.isTestData) || catalog.dataSources.some((d) => d.isTestData);
+        ? false
+        : Object.values(values).some((v) => v.isTestData) || catalog.dataSources.some((d) => d.isTestData);
 
   const handleToggleDataMode = () => {
     const nextMode: ProjectDataMode = currentDataMode === "test" ? "live" : currentDataMode === "live" ? "auto" : "test";
@@ -227,6 +234,78 @@ export function Editor({
       },
     };
   }, [appearanceMode, projectTokens]);
+
+  // Global keyboard shortcuts: Ctrl+S, Ctrl+Z, Ctrl+Y / Ctrl+Shift+Z, Ctrl+D, Delete, Escape
+  useEffect(() => {
+    const isEditable = (target: EventTarget | null) => {
+      if (!(target instanceof HTMLElement)) return false;
+      const tag = target.tagName;
+      return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable;
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        if (doc && saved && JSON.stringify(doc.present) !== JSON.stringify(saved) && status.kind !== "busy") {
+          shortcutRef.current.save();
+        }
+        return;
+      }
+
+      if (e.key === "Escape") {
+        if (pickingTarget) {
+          setPickingTarget(null);
+          return;
+        }
+        if (previewMode) {
+          setPreviewMode(false);
+          return;
+        }
+        if (showHistory) {
+          setShowHistory(false);
+          return;
+        }
+        if (styleTarget) {
+          setStyleTarget(null);
+          return;
+        }
+        if (!isEditable(e.target) && selectedId) {
+          setSelectedId(null);
+        }
+        return;
+      }
+
+      if (previewMode || isEditable(e.target) || !doc) return;
+
+      if (mod && e.key.toLowerCase() === "z" && !e.shiftKey) {
+        if (doc.past.length > 0) {
+          e.preventDefault();
+          setDoc(history.undo(doc));
+        }
+        return;
+      }
+      if ((mod && e.key.toLowerCase() === "y") || (mod && e.shiftKey && e.key.toLowerCase() === "z")) {
+        if (doc.future.length > 0) {
+          e.preventDefault();
+          setDoc(history.redo(doc));
+        }
+        return;
+      }
+      if (mod && e.key.toLowerCase() === "d" && selectedId && selectedId !== "root") {
+        e.preventDefault();
+        shortcutRef.current.duplicateNode(selectedId);
+        return;
+      }
+      if ((e.key === "Delete" || e.key === "Backspace") && selectedId && selectedId !== "root") {
+        e.preventDefault();
+        shortcutRef.current.removeSelectedNode(selectedId);
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [doc, saved, status.kind, previewMode, pickingTarget, showHistory, styleTarget, selectedId]);
 
   if (!doc || !present) return <div className={ui.muted} style={{ padding: 32 }}>…</div>;
 
@@ -532,6 +611,12 @@ export function Editor({
 
   const runtimeUrl = `/runtime.html?site=${encodeURIComponent(project.slug)}&path=${encodeURIComponent(page.path)}`;
 
+  shortcutRef.current = {
+    save: () => { void save(); },
+    duplicateNode,
+    removeSelectedNode,
+  };
+
   return (
     <div className={styles.editor} data-studio-only="page-builder">
       <header className={styles.toolbar}>
@@ -543,13 +628,13 @@ export function Editor({
         <span className={styles.spacer} />
         <div className={styles.toolGroup} role="group" aria-label="ابزار ویرایش">
           <button type="button" className={`${tool === "select" ? styles.segmentedTabBtnActive : ""}`}
-                  aria-pressed={tool === "select"} title="انتخاب المان‌ها" onClick={() => setToolMode("select")}>
+            aria-pressed={tool === "select"} title="انتخاب المان‌ها" onClick={() => setToolMode("select")}>
             انتخاب
           </button>
           <button type="button" className={`${styles.iconTool} ${tool === "style" ? styles.segmentedTabBtnActive : ""}`}
-                  aria-pressed={tool === "style"} aria-label="ویرایش استایل"
-                  title="ویرایش استایل — روی هر ناحیه کلیک کنید"
-                  onClick={() => setToolMode(tool === "style" ? "select" : "style")}>
+            aria-pressed={tool === "style"} aria-label="ویرایش استایل"
+            title="ویرایش استایل — روی هر ناحیه کلیک کنید"
+            onClick={() => setToolMode(tool === "style" ? "select" : "style")}>
             <PencilIcon />
           </button>
         </div>
@@ -586,23 +671,14 @@ export function Editor({
         </div>
         <button
           type="button"
-          className={`${styles.savedPill} ${showHistory ? styles.historyToggleBtnActive : ""}`}
+          className={`${styles.historyToggleBtn} ${showHistory ? styles.historyToggleBtnActive : ""}`}
           onClick={() => setShowHistory((prev) => !prev)}
           title={dirty ? "تغییرات ذخیره‌نشده دارید — کلیک برای مشاهده تاریخچه نسخه‌ها" : "تمامی تغییرات ذخیره شده‌اند — کلیک برای مشاهده تاریخچه نسخه‌ها"}
           aria-expanded={showHistory}
         >
           <span className={`${styles.savedPillDot} ${dirty ? styles.savedPillDotDirty : ""}`} />
-          <span>{dirty ? "ذخیره نشده" : "Saved pages"}</span>
-        </button>
-        <button
-          type="button"
-          className={`${styles.historyToggleBtn} ${showHistory ? styles.historyToggleBtnActive : ""}`}
-          onClick={() => setShowHistory((prev) => !prev)}
-          title="مشاهده تاریخچه نسخه‌های منتشرشده و ویرایش‌ها (کلیک برای نمایش یا مخفی کردن)"
-          aria-expanded={showHistory}
-        >
           <ClockIcon />
-          <span>تاریخچه نسخه‌ها</span>
+          <span>تاریخچه</span>
           {publishedCount > 0 && <span className={styles.historyBadge}>{publishedCount}</span>}
         </button>
         <button
@@ -628,8 +704,20 @@ export function Editor({
           </span>
           ذخیره
         </button>
+        <button
+          type="button"
+          className={`${styles.backBtn} ${previewMode ? styles.previewBtnActive : ""}`}
+          onClick={() => {
+            setPreviewMode((v) => !v);
+            setStyleTarget(null);
+          }}
+          title={previewMode ? "خروج از حالت پیش‌نمایش و بازگشت به ویرایش (Esc)" : "تست تعاملی دکمه‌های AJAX، فرم‌ها و لینک‌ها در همین صفحه"}
+          aria-pressed={previewMode}
+        >
+          {previewMode ? "✎ ویرایش" : "▶ پیش‌نمایش"}
+        </button>
         <button className={styles.backBtn} disabled={dirty || status.kind === "busy"} onClick={publish}
-                title={dirty ? "اول ذخیره کنید" : "انتشار آخرین ویرایش ذخیره‌شده"}>انتشار</button>
+          title={dirty ? "اول ذخیره کنید" : "انتشار آخرین ویرایش ذخیره‌شده"}>انتشار</button>
         <a className={styles.backBtn} href={runtimeUrl} target="_blank" rel="noreferrer" onClick={handleOpenRuntime} title="نمایش زنده در ران‌تایم">نمایش ↗</a>
         <button
           type="button"
@@ -648,40 +736,39 @@ export function Editor({
               currentDataMode === "test"
                 ? "rgba(245, 165, 36, 0.15)"
                 : currentDataMode === "live"
-                ? "rgba(16, 185, 129, 0.15)"
-                : "rgba(56, 189, 248, 0.12)",
+                  ? "rgba(16, 185, 129, 0.15)"
+                  : "rgba(56, 189, 248, 0.12)",
             borderColor:
               currentDataMode === "test"
                 ? "rgba(245, 165, 36, 0.4)"
                 : currentDataMode === "live"
-                ? "rgba(16, 185, 129, 0.4)"
-                : "rgba(56, 189, 248, 0.3)",
+                  ? "rgba(16, 185, 129, 0.4)"
+                  : "rgba(56, 189, 248, 0.3)",
             color:
               currentDataMode === "test"
                 ? "#f5a524"
                 : currentDataMode === "live"
-                ? "#34d399"
-                : "#38bdf8",
+                  ? "#34d399"
+                  : "#38bdf8",
             display: "inline-flex",
             alignItems: "center",
             gap: 6,
             fontWeight: 600,
           }}
           onClick={handleToggleDataMode}
-          title={`حالت داده‌های پروژه: ${
-            currentDataMode === "test"
-              ? "تستی / شبیه‌سازی (کلیک برای تغییر به عملیاتی)"
-              : currentDataMode === "live"
+          title={`حالت داده‌های پروژه: ${currentDataMode === "test"
+            ? "تستی / شبیه‌سازی (کلیک برای تغییر به عملیاتی)"
+            : currentDataMode === "live"
               ? "واقعی و عملیاتی (کلیک برای تغییر به خودکار)"
               : "تشخیص خودکار (کلیک برای تغییر به تستی)"
-          }`}
+            }`}
         >
           <span>
             {currentDataMode === "test"
               ? "🧪 تستی"
               : currentDataMode === "live"
-              ? "🟢 واقعی"
-              : "⚡ خودکار"}
+                ? "🟢 واقعی"
+                : "⚡ خودکار"}
           </span>
         </button>
       </header>
@@ -706,27 +793,58 @@ export function Editor({
       )}
       {status.kind === "error" && <div className={ui.alert} role="alert">{status.text}</div>}
       {status.kind === "saved" && <div className={ui.info} role="status">{status.text}</div>}
-      <div className={styles.body} style={{ "--layers-width": `${layersSize.width}px` } as CSSProperties}>
-        <div className={styles.layersColumn}>
-          <LayersPanel document={present} selectedId={selectedId} components={catalog.components} errorIds={errorIds}
-                       onSelect={setSelectedId} onAdd={add}
-                       onRemove={(id) => { commit(removeNode(present, id)); setSelectedId(null); }}
-                       onMove={(id, d) => commit(moveNode(present, id, d))} onMoveTo={moveTo} />
-          <ResizeHandle size={layersSize} label="تغییر اندازهٔ پنل لایه‌ها" />
-        </div>
-        <main className={`${styles.canvas} ${appearanceMode === "day" ? styles.canvasDay : styles.canvasNight}`}>
+      <div
+        className={`${styles.body} ${previewMode ? styles.bodyPreview : ""}`}
+        style={{ "--layers-width": `${layersSize.width}px` } as CSSProperties}
+      >
+        {!previewMode && (
+          <div className={styles.layersColumn}>
+            <LayersPanel document={present} selectedId={selectedId} components={catalog.components} errorIds={errorIds}
+              onSelect={setSelectedId} onAdd={add}
+              onRemove={(id) => { commit(removeNode(present, id)); setSelectedId(null); }}
+              onMove={(id, d) => commit(moveNode(present, id, d))} onMoveTo={moveTo} />
+            <ResizeHandle size={layersSize} label="تغییر اندازهٔ پنل لایه‌ها" />
+          </div>
+        )}
+        <main
+          className={`${styles.canvas} ${appearanceMode === "day" ? styles.canvasDay : styles.canvasNight} ${pickingTarget ? styles.targetPickingCanvas : ""
+            }`}
+        >
+          {pickingTarget && (
+            <div className={styles.targetPickBanner} role="status">
+              <span>🎯 حالت انتخاب هدف فعال است: روی المان یا ناحیه مورد نظر در صفحه کلیک کنید تا به دکمه متصل شود.</span>
+              <button type="button" className={styles.previewBannerExit} onClick={() => setPickingTarget(null)}>
+                انصراف (Esc)
+              </button>
+            </div>
+          )}
+          {previewMode && (
+            <div className={styles.previewBanner} role="status">
+              <span>حالت پیش‌نمایش تعاملی فعال است — دکمه‌های AJAX، پاپ‌آپ‌ها، تاگل‌ها و فرم‌ها کاملاً قابل کلیک هستند.</span>
+              <button type="button" className={styles.previewBannerExit} onClick={() => setPreviewMode(false)}>
+                خروج از پیش‌نمایش (Esc)
+              </button>
+            </div>
+          )}
           <ThemeScope tokens={editorTokens}>
             <div
-              className={`${styles.artboard} ${
-                viewport === "tablet"
-                  ? styles.artboardTablet
-                  : viewport === "mobile"
+              className={`${styles.artboard} ${viewport === "tablet"
+                ? styles.artboardTablet
+                : viewport === "mobile"
                   ? styles.artboardMobile
                   : ""
-              }`}
+                }`}
               data-theme={appearanceMode}
               data-viewport={viewport}
-              style={projectCssVars as CSSProperties}
+              style={{
+                ...(projectCssVars as CSSProperties),
+                ...(viewport === "desktop" && present.settings?.maxWidth
+                  ? { maxWidth: String(present.settings.maxWidth) }
+                  : {}),
+                ...(present.root.style?.minHeight
+                  ? { minHeight: String(present.root.style.minHeight) }
+                  : {}),
+              }}
             >
               {siteLayout.header.enabled && (
                 <div style={{ borderBottom: "1px dashed rgba(56, 189, 248, 0.25)" }}>
@@ -750,25 +868,44 @@ export function Editor({
                 locale: "fa",
                 appearanceMode,
                 viewport,
-                selection: { selectedId, onSelect: setSelectedId },
-                canvasDrag: {
-                  dragId: canvasDragId,
-                  dropTarget: canvasDropTarget,
-                  onDragStart: onCanvasDragStart,
-                  onDragOver: onCanvasDragOver,
-                  onDragLeave: onCanvasDragLeave,
-                  onDrop: onCanvasDrop,
-                  onDragEnd: onCanvasDragEnd,
-                },
-                styleEdit: tool === "style"
+                selection: previewMode
+                  ? undefined
+                  : {
+                    selectedId,
+                    onSelect: (id) => {
+                      if (pickingTarget) {
+                        if (id !== "root") {
+                          pickingTarget.onPick(id);
+                          setPickingTarget(null);
+                        }
+                        return;
+                      }
+                      setSelectedId(id);
+                    },
+                    onMove: (id, d) => commit(moveNode(present, id, d)),
+                    onDuplicate: duplicateNode,
+                    onRemove: removeSelectedNode,
+                  },
+                canvasDrag: previewMode
+                  ? undefined
+                  : {
+                    dragId: canvasDragId,
+                    dropTarget: canvasDropTarget,
+                    onDragStart: onCanvasDragStart,
+                    onDragOver: onCanvasDragOver,
+                    onDragLeave: onCanvasDragLeave,
+                    onDrop: onCanvasDrop,
+                    onDragEnd: onCanvasDragEnd,
+                  },
+                styleEdit: !previewMode && tool === "style"
                   ? {
-                      active: true,
-                      focus: styleTarget ? { nodeId: styleTarget.nodeId, part: styleTarget.part } : null,
-                      appearanceMode,
-                      onPickPart,
-                      onPatchPart,
-                      onResizeStart,
-                    }
+                    active: true,
+                    focus: styleTarget ? { nodeId: styleTarget.nodeId, part: styleTarget.part } : null,
+                    appearanceMode,
+                    onPickPart,
+                    onPatchPart,
+                    onResizeStart,
+                  }
                   : undefined,
               }} />
               {siteLayout.footer.enabled && (
@@ -795,25 +932,37 @@ export function Editor({
             />
           )}
         </main>
-        <aside className={styles.side}>
-          <Inspector
-            node={selected}
-            spec={specFor(selected)}
-            allNodes={allNodes}
-            projectId={project.id}
-            catalog={catalog}
-            values={values}
-            errors={invalidErrors.filter((e) => selected && nodeIdForPointer(present, e.pointer) === selected.id)}
-            onPatch={(patch) => selected && commit(updateNode(present, selected.id, patch))}
-            onBindingCreated={reloadCatalog}
-            appearanceMode={appearanceMode}
-            onAppearanceModeChange={onAppearanceModeChange}
-            totalNodes={totalNodes}
-            selectedIndex={selectedIndex}
-            onDuplicate={duplicateNode}
-            onRemove={removeSelectedNode}
-          />
-        </aside>
+        {!previewMode && (
+          <aside className={styles.side}>
+            <Inspector
+              node={selected}
+              spec={specFor(selected)}
+              allNodes={allNodes}
+              projectId={project.id}
+              catalog={catalog}
+              values={values}
+              errors={invalidErrors.filter((e) => selected && nodeIdForPointer(present, e.pointer) === selected.id)}
+              onPatch={(patch) => selected && commit(updateNode(present, selected.id, patch))}
+              onBindingCreated={reloadCatalog}
+              appearanceMode={appearanceMode}
+              onAppearanceModeChange={onAppearanceModeChange}
+              totalNodes={totalNodes}
+              selectedIndex={selectedIndex}
+              onDuplicate={duplicateNode}
+              onRemove={removeSelectedNode}
+              pageSettings={present.settings}
+              onPatchPageSettings={(patch) => {
+                const nextSettings = { ...(present.settings ?? {}), ...patch };
+                for (const k of Object.keys(nextSettings)) {
+                  if (nextSettings[k] === undefined) delete nextSettings[k];
+                }
+                commit({ ...present, settings: nextSettings });
+              }}
+              onStartPickTarget={(onPick) => setPickingTarget({ onPick })}
+              isPickingTarget={Boolean(pickingTarget)}
+            />
+          </aside>
+        )}
       </div>
       {showHistory && (
         <div

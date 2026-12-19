@@ -102,9 +102,9 @@ function ColorField({ label, value, onChange }: { label: string; value: unknown;
       <span className={ui.label}>{label}</span>
       <div className={ui.row}>
         <input type="color" value={picker.slice(0, 7)} aria-label={label}
-               onChange={(e) => onChange(e.target.value)} />
+          onChange={(e) => onChange(e.target.value)} />
         <input className={ui.input} dir="ltr" placeholder="#18202a یا transparent" value={typeof value === "string" ? value : ""}
-               onChange={(e) => onChange(e.target.value || undefined)} />
+          onChange={(e) => onChange(e.target.value || undefined)} />
         {value !== undefined && value !== "" && (
           <button type="button" className={ui.button} onClick={() => onChange(undefined)}>پاک</button>
         )}
@@ -138,9 +138,9 @@ function PropertyField({
     case "integer":
       input = (
         <input className={ui.input} type="number" step={spec.type === "integer" ? 1 : "any"} min={spec.minimum} max={spec.maximum}
-               aria-label={localize(spec.label, "fa")}
-               placeholder={fallback === undefined ? "" : String(fallback)} value={value === undefined ? "" : String(value)}
-               onChange={(e) => onChange(e.target.value === "" ? undefined : Number(e.target.value))} />
+          aria-label={localize(spec.label, "fa")}
+          placeholder={fallback === undefined ? "" : String(fallback)} value={value === undefined ? "" : String(value)}
+          onChange={(e) => onChange(e.target.value === "" ? undefined : Number(e.target.value))} />
       );
       break;
     case "boolean":
@@ -158,7 +158,7 @@ function PropertyField({
       return <ColorField label={`${localize(spec.label, "fa")} (${spec.key})`} value={value} onChange={onChange} />;
     default:
       input = <input className={ui.input} placeholder={fallback === undefined ? "" : String(fallback)} value={value === undefined ? "" : String(value)}
-                     onChange={(e) => onChange(e.target.value || undefined)} />;
+        onChange={(e) => onChange(e.target.value || undefined)} />;
   }
   return (
     <label className={ui.field}>
@@ -207,7 +207,19 @@ interface Props {
   selectedIndex?: number;
   onDuplicate?: (nodeId: string) => void;
   onRemove?: (nodeId: string) => void;
+  pageSettings?: Record<string, unknown>;
+  onPatchPageSettings?: (patch: Record<string, unknown>) => void;
+  onStartPickTarget?: (onPick: (nodeId: string) => void) => void;
+  isPickingTarget?: boolean;
 }
+
+const PAGE_WIDTH_PRESETS = [
+  { label: "تمام‌عرض (100%)", value: "100%" },
+  { label: "عریض (1440px)", value: "1440px" },
+  { label: "استاندارد (1200px)", value: "1200px" },
+  { label: "متوسط (960px)", value: "960px" },
+  { label: "فشرده (768px)", value: "768px" },
+];
 
 export function Inspector({
   node,
@@ -225,6 +237,10 @@ export function Inspector({
   selectedIndex,
   onDuplicate,
   onRemove,
+  pageSettings,
+  onPatchPageSettings,
+  onStartPickTarget,
+  isPickingTarget = false,
 }: Props) {
   const [rightTab, setRightTab] = useState<"style" | "detail">("detail");
 
@@ -253,11 +269,51 @@ export function Inspector({
             </button>
           </div>
         </div>
-        <div style={{ padding: 28, textAlign: "center", color: "var(--dp-ink-3)" }}>
-          <div style={{ fontSize: "2rem", marginBottom: 8 }}>👆</div>
-          <div style={{ fontWeight: 600, fontSize: "0.88rem", color: "var(--dp-ink-2)" }}>یک کامپوننت را انتخاب کنید</div>
-          <div style={{ fontSize: "0.74rem", marginTop: 6, color: "var(--dp-ink-4)", lineHeight: 1.5 }}>
-            از ستون لایه‌ها در سمت چپ یا مستقیماً روی بوم صفحه، روی یک کامپوننت کلیک کنید تا تنظیمات دیتا یا استایل آن فعال شود.
+        <div style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16 }}>
+          {onPatchPageSettings && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 8, padding: 12, borderRadius: 10, border: "1px solid var(--dp-edge)", background: "var(--dp-well)" }}>
+              <div className={styles.inspectorSectionTitle} style={{ marginBottom: 2 }}>
+                <span>اندازه صفحه (PAGE SIZE)</span>
+              </div>
+              <label className={ui.field}>
+                <span className={ui.label}>عرض صفحه در دسکتاپ</span>
+                <select
+                  className={ui.select}
+                  value={String(pageSettings?.maxWidth ?? "1360px")}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    onPatchPageSettings({
+                      maxWidth: val,
+                      layout: val === "100%" ? "fluid" : "fixed",
+                    });
+                  }}
+                >
+                  <option value="1360px">پیش‌فرض (1360px)</option>
+                  {PAGE_WIDTH_PRESETS.map((p) => (
+                    <option key={p.value} value={p.value}>{p.label}</option>
+                  ))}
+                </select>
+              </label>
+              <label className={ui.field}>
+                <span className={ui.label}>عرض دلخواه (مثلاً 1280px یا 100%)</span>
+                <input
+                  className={ui.input}
+                  dir="ltr"
+                  placeholder="1360px"
+                  value={String(pageSettings?.maxWidth ?? "")}
+                  onChange={(e) => {
+                    const v = e.target.value.trim();
+                    onPatchPageSettings({ maxWidth: v || undefined });
+                  }}
+                />
+              </label>
+            </div>
+          )}
+          <div style={{ padding: "12px 8px", textAlign: "center", color: "var(--dp-ink-3)" }}>
+            <div style={{ fontWeight: 600, fontSize: "0.86rem", color: "var(--dp-ink-2)" }}>یک کامپوننت را انتخاب کنید</div>
+            <div style={{ fontSize: "0.74rem", marginTop: 6, color: "var(--dp-ink-4)", lineHeight: 1.5 }}>
+              از ستون لایه‌ها در سمت چپ یا مستقیماً روی بوم صفحه، روی یک کامپوننت کلیک کنید تا تنظیمات دیتا یا استایل آن فعال شود.
+            </div>
           </div>
         </div>
       </div>
@@ -275,10 +331,10 @@ export function Inspector({
   const nodeTitle = spec
     ? localize(spec.name, "fa")
     : node.props?.fixedHeader
-    ? "هدر چسبنده (Sticky Header)"
-    : node.props?.asButton
-    ? "دکمه تعاملی"
-    : node.type;
+      ? "هدر چسبنده (Sticky Header)"
+      : node.props?.asButton
+        ? "دکمه تعاملی"
+        : node.type;
 
   return (
     <div className={styles.panel}>
@@ -367,9 +423,8 @@ export function Inspector({
                       <button
                         key={v}
                         type="button"
-                        className={`${styles.segmentedChoiceBtn} ${
-                          (node.props?.buttonVariant ?? "primary") === v ? styles.segmentedChoiceBtnActive : ""
-                        }`}
+                        className={`${styles.segmentedChoiceBtn} ${(node.props?.buttonVariant ?? "primary") === v ? styles.segmentedChoiceBtnActive : ""
+                          }`}
                         onClick={() => onPatch(setProp("buttonVariant", v))}
                       >
                         {v === "primary" ? "شاخص" : v === "secondary" ? "تیره" : v === "outline" ? "خطی" : "هشدار"}
@@ -384,9 +439,8 @@ export function Inspector({
                       <button
                         key={lvl}
                         type="button"
-                        className={`${styles.segmentedChoiceBtn} ${
-                          (node.props?.level ?? "h2") === lvl ? styles.segmentedChoiceBtnActive : ""
-                        }`}
+                        className={`${styles.segmentedChoiceBtn} ${(node.props?.level ?? "h2") === lvl ? styles.segmentedChoiceBtnActive : ""
+                          }`}
                         onClick={() => onPatch(setProp("level", lvl))}
                       >
                         {lvl.toUpperCase()}
@@ -439,64 +493,100 @@ export function Inspector({
                     catalog={catalog}
                     values={values}
                     onBindingCreated={onBindingCreated}
+                    onStartPickTarget={onStartPickTarget}
+                    isPickingTarget={isPickingTarget}
                   />
 
                   {(!node.props?.action || (node.props.action as ButtonActionConfig).type === "navigate") && (
-                  <>
-                  <div className={ui.field} style={{ marginTop: 8 }}>
-                    <span className={ui.label}>پیوند به صفحه پروژه یا URL</span>
-                    {catalog.pages && catalog.pages.length > 0 && (
-                      <select
-                        className={ui.select}
-                        style={{ marginBottom: 6 }}
-                        value={catalog.pages.some((p) => p.path === node.props?.link) ? String(node.props?.link) : ""}
-                        onChange={(e) => {
-                          if (e.target.value) onPatch(setProp("link", e.target.value));
-                        }}
-                      >
-                        <option value="">-- انتخاب از صفحات این پروژه --</option>
-                        {catalog.pages.map((p) => (
-                          <option key={p.id} value={p.path}>
-                            {localize(p.title, "fa")} ({p.path})
-                          </option>
-                        ))}
-                      </select>
-                    )}
+                    <>
+                      <div className={ui.field} style={{ marginTop: 8 }}>
+                        <span className={ui.label}>پیوند به صفحه پروژه یا URL</span>
+                        {catalog.pages && catalog.pages.length > 0 && (
+                          <select
+                            className={ui.select}
+                            style={{ marginBottom: 6 }}
+                            value={catalog.pages.some((p) => p.path === node.props?.link) ? String(node.props?.link) : ""}
+                            onChange={(e) => {
+                              if (e.target.value) onPatch(setProp("link", e.target.value));
+                            }}
+                          >
+                            <option value="">-- انتخاب از صفحات این پروژه --</option>
+                            {catalog.pages.map((p) => (
+                              <option key={p.id} value={p.path}>
+                                {localize(p.title, "fa")} ({p.path})
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                        <input
+                          className={ui.input}
+                          dir="ltr"
+                          placeholder="مثلاً /monitoring یا https://example.com"
+                          value={String(node.props?.link ?? "")}
+                          onChange={(e) => onPatch(setProp("link", e.target.value || undefined))}
+                        />
+                      </div>
+
+                      {Boolean(node.props?.link) && (
+                        <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 4 }}>
+                          <select
+                            className={ui.select}
+                            value={String(node.props?.linkTarget ?? "_self")}
+                            onChange={(e) => onPatch(setProp("linkTarget", e.target.value))}
+                            style={{ flex: 1 }}
+                          >
+                            <option value="_self">در همین صفحه (_self)</option>
+                            <option value="_blank">در تب جدید (_blank)</option>
+                          </select>
+                          <button
+                            type="button"
+                            className={ui.button}
+                            style={{ fontSize: "0.75rem" }}
+                            onClick={() => {
+                              const href = resolveLinkHref(String(node.props?.link));
+                              window.open(href, "_blank");
+                            }}
+                          >
+                            ↗ تست لینک
+                          </button>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
+
+              {node.type === "root" && onPatchPageSettings && (
+                <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 4 }}>
+                  <label className={ui.field}>
+                    <span className={ui.label}>عرض ثابت صفحه (دسکتاپ)</span>
+                    <select
+                      className={ui.select}
+                      value={String(pageSettings?.maxWidth ?? "1360px")}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        onPatchPageSettings({
+                          maxWidth: val,
+                          layout: val === "100%" ? "fluid" : "fixed",
+                        });
+                      }}
+                    >
+                      <option value="1360px">پیش‌فرض (1360px)</option>
+                      {PAGE_WIDTH_PRESETS.map((p) => (
+                        <option key={p.value} value={p.value}>{p.label}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className={ui.field}>
+                    <span className={ui.label}>حداقل ارتفاع صفحه (minHeight)</span>
                     <input
                       className={ui.input}
                       dir="ltr"
-                      placeholder="مثلاً /monitoring یا https://example.com"
-                      value={String(node.props?.link ?? "")}
-                      onChange={(e) => onPatch(setProp("link", e.target.value || undefined))}
+                      placeholder="مثلاً 760px یا 1080px"
+                      value={String(node.style?.minHeight ?? "")}
+                      onChange={(e) => onPatch(setStyle("minHeight", e.target.value.trim() || undefined))}
                     />
-                  </div>
-
-                  {Boolean(node.props?.link) && (
-                    <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 4 }}>
-                      <select
-                        className={ui.select}
-                        value={String(node.props?.linkTarget ?? "_self")}
-                        onChange={(e) => onPatch(setProp("linkTarget", e.target.value))}
-                        style={{ flex: 1 }}
-                      >
-                        <option value="_self">در همین صفحه (_self)</option>
-                        <option value="_blank">در تب جدید (_blank)</option>
-                      </select>
-                      <button
-                        type="button"
-                        className={ui.button}
-                        style={{ fontSize: "0.75rem" }}
-                        onClick={() => {
-                          const href = resolveLinkHref(String(node.props?.link));
-                          window.open(href, "_blank");
-                        }}
-                      >
-                        ↗ تست لینک
-                      </button>
-                    </div>
-                  )}
-                  </>
-                  )}
+                  </label>
                 </div>
               )}
 
@@ -618,9 +708,8 @@ export function Inspector({
                   <button
                     key={styleOption}
                     type="button"
-                    className={`${styles.segmentedChoiceBtn} ${
-                      (String(node.props?.surface ?? node.style?.surface ?? "raised")) === styleOption ? styles.segmentedChoiceBtnActive : ""
-                    }`}
+                    className={`${styles.segmentedChoiceBtn} ${(String(node.props?.surface ?? node.style?.surface ?? "raised")) === styleOption ? styles.segmentedChoiceBtnActive : ""
+                      }`}
                     onClick={() =>
                       onPatch((n) => {
                         const nextStyle = n.style ? { ...n.style } : undefined;
@@ -700,179 +789,179 @@ export function Inspector({
               node.type === "container" ||
               node.type === "stack" ||
               node.type === "grid") && (() => {
-              const curDisplay = String(node.style?.display ?? (node.type === "row" || node.type === "grid" ? "grid" : "flex"));
-              const curDirection = String(node.style?.direction ?? "column");
-              const curAlign = String(node.style?.align ?? "stretch");
-              const curJustify = String(node.style?.justify ?? "flex-start");
-              const curWrap = String(node.style?.wrap ?? "nowrap");
-              const curGap = String(node.style?.gap ?? "16px");
-              const curGridCols = Number(node.style?.gridColumns ?? 2);
+                const curDisplay = String(node.style?.display ?? (node.type === "row" || node.type === "grid" ? "grid" : "flex"));
+                const curDirection = String(node.style?.direction ?? "column");
+                const curAlign = String(node.style?.align ?? "stretch");
+                const curJustify = String(node.style?.justify ?? "flex-start");
+                const curWrap = String(node.style?.wrap ?? "nowrap");
+                const curGap = String(node.style?.gap ?? "16px");
+                const curGridCols = Number(node.style?.gridColumns ?? 2);
 
-              const setMultiStyle = (patch: Record<string, string | number | undefined>) =>
-                onPatch((n) => {
-                  const next: Record<string, string | number> = { ...(n.style as Record<string, string | number> | undefined) };
-                  for (const [k, v] of Object.entries(patch)) {
-                    if (v === undefined || v === "") delete next[k];
-                    else next[k] = v;
-                  }
-                  return { ...n, style: Object.keys(next).length ? (next as DocNode["style"]) : undefined };
-                });
+                const setMultiStyle = (patch: Record<string, string | number | undefined>) =>
+                  onPatch((n) => {
+                    const next: Record<string, string | number> = { ...(n.style as Record<string, string | number> | undefined) };
+                    for (const [k, v] of Object.entries(patch)) {
+                      if (v === undefined || v === "") delete next[k];
+                      else next[k] = v;
+                    }
+                    return { ...n, style: Object.keys(next).length ? (next as DocNode["style"]) : undefined };
+                  });
 
-              const layoutMode =
-                curDisplay === "grid" ? "grid" : curDirection === "row" ? "row" : "column";
+                const layoutMode =
+                  curDisplay === "grid" ? "grid" : curDirection === "row" ? "row" : "column";
 
-              return (
-                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                  <div className={styles.inspectorSectionTitle}>
-                    <span>چیدمان فرزندان (CHILDREN LAYOUT)</span>
-                  </div>
+                return (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                    <div className={styles.inspectorSectionTitle}>
+                      <span>چیدمان فرزندان (CHILDREN LAYOUT)</span>
+                    </div>
 
-                  {/* Direction / Mode */}
-                  <div className={styles.segmentedChoiceGroup}>
-                    {(
-                      [
-                        { id: "column", label: "زیر هم (عمودی)" },
-                        { id: "row", label: "کنار هم (افقی)" },
-                        { id: "grid", label: "شبکه (Grid)" },
-                      ] as const
-                    ).map((opt) => (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        className={`${styles.segmentedChoiceBtn} ${layoutMode === opt.id ? styles.segmentedChoiceBtnActive : ""}`}
-                        onClick={() => {
-                          if (opt.id === "grid") {
-                            setMultiStyle({ display: "grid", direction: undefined, gridColumns: curGridCols || 2 });
-                          } else {
-                            setMultiStyle({ display: "flex", direction: opt.id, gridColumns: undefined });
-                          }
-                        }}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-
-                  {/* Grid Columns stepper when in Grid mode */}
-                  {layoutMode === "grid" && (
-                    <div className={styles.stepperRow}>
-                      <span className={styles.stepperLabel}>تعداد ستون‌های شبکه</span>
-                      <div className={styles.stepperControls}>
+                    {/* Direction / Mode */}
+                    <div className={styles.segmentedChoiceGroup}>
+                      {(
+                        [
+                          { id: "column", label: "زیر هم (عمودی)" },
+                          { id: "row", label: "کنار هم (افقی)" },
+                          { id: "grid", label: "شبکه (Grid)" },
+                        ] as const
+                      ).map((opt) => (
                         <button
+                          key={opt.id}
                           type="button"
-                          className={styles.stepperBtn}
+                          className={`${styles.segmentedChoiceBtn} ${layoutMode === opt.id ? styles.segmentedChoiceBtnActive : ""}`}
                           onClick={() => {
-                            if (curGridCols > 1) setMultiStyle({ display: "grid", gridColumns: curGridCols - 1 });
+                            if (opt.id === "grid") {
+                              setMultiStyle({ display: "grid", direction: undefined, gridColumns: curGridCols || 2 });
+                            } else {
+                              setMultiStyle({ display: "flex", direction: opt.id, gridColumns: undefined });
+                            }
                           }}
                         >
-                          -
+                          {opt.label}
                         </button>
-                        <span className={styles.stepperValue}>{String(curGridCols)}</span>
-                        <button
-                          type="button"
-                          className={styles.stepperBtn}
-                          onClick={() => {
-                            if (curGridCols < 6) setMultiStyle({ display: "grid", gridColumns: curGridCols + 1 });
-                          }}
-                        >
-                          +
-                        </button>
+                      ))}
+                    </div>
+
+                    {/* Grid Columns stepper when in Grid mode */}
+                    {layoutMode === "grid" && (
+                      <div className={styles.stepperRow}>
+                        <span className={styles.stepperLabel}>تعداد ستون‌های شبکه</span>
+                        <div className={styles.stepperControls}>
+                          <button
+                            type="button"
+                            className={styles.stepperBtn}
+                            onClick={() => {
+                              if (curGridCols > 1) setMultiStyle({ display: "grid", gridColumns: curGridCols - 1 });
+                            }}
+                          >
+                            -
+                          </button>
+                          <span className={styles.stepperValue}>{String(curGridCols)}</span>
+                          <button
+                            type="button"
+                            className={styles.stepperBtn}
+                            onClick={() => {
+                              if (curGridCols < 6) setMultiStyle({ display: "grid", gridColumns: curGridCols + 1 });
+                            }}
+                          >
+                            +
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    )}
 
-                  {/* Cross-axis Align (Stretch / Start / Center / End) */}
-                  <div>
-                    <span className={ui.label} style={{ marginBottom: 4 }}>تراز و کشیدگی (Align)</span>
-                    <div className={styles.segmentedChoiceGroup}>
-                      {(
-                        [
-                          { id: "stretch", label: "کشیده" },
-                          { id: "flex-start", label: "ابتدا" },
-                          { id: "center", label: "وسط" },
-                          { id: "flex-end", label: "انتها" },
-                        ] as const
-                      ).map((a) => (
-                        <button
-                          key={a.id}
-                          type="button"
-                          className={`${styles.segmentedChoiceBtn} ${curAlign === a.id ? styles.segmentedChoiceBtnActive : ""}`}
-                          onClick={() => setMultiStyle({ align: a.id })}
-                        >
-                          {a.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Main-axis Justify */}
-                  <div>
-                    <span className={ui.label} style={{ marginBottom: 4 }}>توزیع فضا (Justify)</span>
-                    <div className={styles.segmentedChoiceGroup}>
-                      {(
-                        [
-                          { id: "flex-start", label: "ابتدا" },
-                          { id: "center", label: "وسط" },
-                          { id: "flex-end", label: "انتها" },
-                          { id: "space-between", label: "پخش" },
-                          { id: "space-evenly", label: "متعادل" },
-                        ] as const
-                      ).map((j) => (
-                        <button
-                          key={j.id}
-                          type="button"
-                          className={`${styles.segmentedChoiceBtn} ${curJustify === j.id ? styles.segmentedChoiceBtnActive : ""}`}
-                          onClick={() => setMultiStyle({ justify: j.id })}
-                        >
-                          {j.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Wrap (only for Flex mode) */}
-                  {layoutMode !== "grid" && (
+                    {/* Cross-axis Align (Stretch / Start / Center / End) */}
                     <div>
-                      <span className={ui.label} style={{ marginBottom: 4 }}>شکست خط (Wrap)</span>
+                      <span className={ui.label} style={{ marginBottom: 4 }}>تراز و کشیدگی (Align)</span>
                       <div className={styles.segmentedChoiceGroup}>
                         {(
                           [
-                            { id: "nowrap", label: "تک‌خط (No Wrap)" },
-                            { id: "wrap", label: "چندخطی (Wrap)" },
+                            { id: "stretch", label: "کشیده" },
+                            { id: "flex-start", label: "ابتدا" },
+                            { id: "center", label: "وسط" },
+                            { id: "flex-end", label: "انتها" },
                           ] as const
-                        ).map((w) => (
+                        ).map((a) => (
                           <button
-                            key={w.id}
+                            key={a.id}
                             type="button"
-                            className={`${styles.segmentedChoiceBtn} ${curWrap === w.id ? styles.segmentedChoiceBtnActive : ""}`}
-                            onClick={() => setMultiStyle({ wrap: w.id })}
+                            className={`${styles.segmentedChoiceBtn} ${curAlign === a.id ? styles.segmentedChoiceBtnActive : ""}`}
+                            onClick={() => setMultiStyle({ align: a.id })}
                           >
-                            {w.label}
+                            {a.label}
                           </button>
                         ))}
                       </div>
                     </div>
-                  )}
 
-                  {/* Gap between children */}
-                  <div>
-                    <span className={ui.label} style={{ marginBottom: 4 }}>فاصله بین فرزندان (Gap)</span>
-                    <div className={styles.segmentedChoiceGroup}>
-                      {(["0px", "8px", "16px", "24px", "32px"] as const).map((g) => (
-                        <button
-                          key={g}
-                          type="button"
-                          className={`${styles.segmentedChoiceBtn} ${curGap === g ? styles.segmentedChoiceBtnActive : ""}`}
-                          onClick={() => setMultiStyle({ gap: g })}
-                        >
-                          {g === "0px" ? "۰" : g.replace("px", "")}
-                        </button>
-                      ))}
+                    {/* Main-axis Justify */}
+                    <div>
+                      <span className={ui.label} style={{ marginBottom: 4 }}>توزیع فضا (Justify)</span>
+                      <div className={styles.segmentedChoiceGroup}>
+                        {(
+                          [
+                            { id: "flex-start", label: "ابتدا" },
+                            { id: "center", label: "وسط" },
+                            { id: "flex-end", label: "انتها" },
+                            { id: "space-between", label: "پخش" },
+                            { id: "space-evenly", label: "متعادل" },
+                          ] as const
+                        ).map((j) => (
+                          <button
+                            key={j.id}
+                            type="button"
+                            className={`${styles.segmentedChoiceBtn} ${curJustify === j.id ? styles.segmentedChoiceBtnActive : ""}`}
+                            onClick={() => setMultiStyle({ justify: j.id })}
+                          >
+                            {j.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Wrap (only for Flex mode) */}
+                    {layoutMode !== "grid" && (
+                      <div>
+                        <span className={ui.label} style={{ marginBottom: 4 }}>شکست خط (Wrap)</span>
+                        <div className={styles.segmentedChoiceGroup}>
+                          {(
+                            [
+                              { id: "nowrap", label: "تک‌خط (No Wrap)" },
+                              { id: "wrap", label: "چندخطی (Wrap)" },
+                            ] as const
+                          ).map((w) => (
+                            <button
+                              key={w.id}
+                              type="button"
+                              className={`${styles.segmentedChoiceBtn} ${curWrap === w.id ? styles.segmentedChoiceBtnActive : ""}`}
+                              onClick={() => setMultiStyle({ wrap: w.id })}
+                            >
+                              {w.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Gap between children */}
+                    <div>
+                      <span className={ui.label} style={{ marginBottom: 4 }}>فاصله بین فرزندان (Gap)</span>
+                      <div className={styles.segmentedChoiceGroup}>
+                        {(["0px", "8px", "16px", "24px", "32px"] as const).map((g) => (
+                          <button
+                            key={g}
+                            type="button"
+                            className={`${styles.segmentedChoiceBtn} ${curGap === g ? styles.segmentedChoiceBtnActive : ""}`}
+                            onClick={() => setMultiStyle({ gap: g })}
+                          >
+                            {g === "0px" ? "۰" : g.replace("px", "")}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   </div>
-                </div>
-              );
-            })()}
+                );
+              })()}
 
             {/* Column Span (Desktop / Tablet / Mobile) */}
             {node.type === "column" && (() => {

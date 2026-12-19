@@ -52,7 +52,13 @@ export interface RenderContext {
   /** Page-wide defaults from document.settings («همه آیتم‌ها»). */
   pagePartBag?: Record<string, StyleBlock>;
   /** Optional selection hook used by the studio canvas; the runtime never passes it. */
-  selection?: { selectedId: string | null; onSelect: (id: string) => void };
+  selection?: {
+    selectedId: string | null;
+    onSelect: (id: string) => void;
+    onMove?: (id: string, delta: -1 | 1) => void;
+    onDuplicate?: (id: string) => void;
+    onRemove?: (id: string) => void;
+  };
   /** Studio pencil tool: click a region to edit its style in a floating popover. */
   styleEdit?: StyleEditHooks;
   /** Client-side SPA navigation handler to transition pages without full-page reloads */
@@ -736,17 +742,77 @@ export function NodeView({
           مخفی در {ctx.viewport === "mobile" ? "موبایل" : ctx.viewport === "tablet" ? "تبلت" : "دسکتاپ"}
         </span>
       )}
-      {/* Floating Canvas Drag Handle & Badge when selected */}
-      {isSelected && isDraggable && (
+      {/* Floating Quick Action Toolbar & Drag Handle when selected */}
+      {isSelected && !styleEdit?.active && (
         <div
-          className={styles.canvasDragHandleBadge}
-          title="برای جابجایی با ماوس بکشید (Drag to move)"
-          draggable
-          onDragStart={onDragStart}
-          onDragEnd={onDragEnd}
+          className={styles.canvasQuickToolbar}
+          role="toolbar"
+          aria-label="ابزار سریع المان"
+          onClick={(e) => e.stopPropagation()}
         >
-          <span className={styles.canvasDragHandleIcon}>⠿</span>
-          <span className={styles.canvasDragHandleText}>جابجایی</span>
+          {isDraggable && (
+            <span
+              className={styles.canvasQuickDrag}
+              title="برای جابجایی با ماوس بکشید"
+              draggable
+              onDragStart={onDragStart}
+              onDragEnd={onDragEnd}
+            >
+              <span className={styles.canvasDragHandleIcon}>⠿</span>
+              <span className={styles.canvasDragHandleText}>جابجایی</span>
+            </span>
+          )}
+          {ctx.selection?.onMove && (
+            <>
+              <button
+                type="button"
+                className={styles.canvasQuickBtn}
+                title="انتقال به بالا"
+                aria-label="انتقال المان به بالا"
+                onClick={() => ctx.selection?.onMove?.(node.id, -1)}
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                className={styles.canvasQuickBtn}
+                title="انتقال به پایین"
+                aria-label="انتقال المان به پایین"
+                onClick={() => ctx.selection?.onMove?.(node.id, 1)}
+              >
+                ↓
+              </button>
+            </>
+          )}
+          {ctx.selection?.onDuplicate && (
+            <button
+              type="button"
+              className={styles.canvasQuickBtn}
+              title="تکثیر المان (Ctrl+D)"
+              aria-label="تکثیر المان"
+              onClick={() => ctx.selection?.onDuplicate?.(node.id)}
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2" />
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+              </svg>
+            </button>
+          )}
+          {ctx.selection?.onRemove && (
+            <button
+              type="button"
+              className={`${styles.canvasQuickBtn} ${styles.canvasQuickBtnDanger}`}
+              title="حذف المان (Delete)"
+              aria-label="حذف المان"
+              onClick={() => ctx.selection?.onRemove?.(node.id)}
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+                <polyline points="3 6 5 6 21 6" />
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                <path d="M10 11v6M14 11v6" />
+              </svg>
+            </button>
+          )}
         </div>
       )}
       {inner}
